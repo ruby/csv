@@ -186,6 +186,19 @@ class CSV
         encoded_quote_character
     end
 
+    # An invalid byte makes Regexp#match? raise, and the old guard then
+    # wrote the field raw. Search for the separator bytes instead so a
+    # newline or comma still forces quotes (csv#395).
+    def field_needs_quotes?(field)
+      return @quotable_pattern.match?(field) if field.valid_encoding?
+
+      encoding = field.encoding
+      field.include?("\r".encode(encoding)) ||
+        field.include?("\n".encode(encoding)) ||
+        field.include?(@column_separator.encode(encoding)) ||
+        field.include?(@quote_character.encode(encoding))
+    end
+
     def quote(field, i)
       if @force_quotes
         quote_field(field)
@@ -197,7 +210,7 @@ class CSV
         else
           field = String(field)  # Stringify fields
           # represent empty fields as empty quoted fields
-          if (@quote_empty and field.empty?) or (field.valid_encoding? and @quotable_pattern.match?(field))
+          if (@quote_empty and field.empty?) or field_needs_quotes?(field)
             quote_field(field)
           else
             field  # unquoted field
