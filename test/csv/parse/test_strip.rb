@@ -44,6 +44,38 @@ class TestCSVParseStrip < Test::Unit::TestCase
                                 strip: " "))
   end
 
+  def test_string_strip_long_padding
+    pad = " " * 20
+    assert_equal(["value"],
+                 CSV.parse_line("#{pad}value#{pad}",
+                                strip: " ",
+                                quote_char: nil))
+    assert_equal(["a b"],
+                 CSV.parse_line("#{pad}a b#{pad}",
+                                strip: " ",
+                                quote_char: nil))
+    assert_equal(["a", "b"],
+                 CSV.parse_line("#{pad}a,b#{pad}",
+                                strip: " ",
+                                quote_char: nil))
+    ideographic_space = "\u3000"
+    padding = ideographic_space * 3
+    assert_equal(["a#{ideographic_space}b"],
+                 CSV.parse_line("#{padding}a#{ideographic_space}b#{padding}",
+                                strip: ideographic_space,
+                                quote_char: nil))
+
+    # Time the strip itself. A full parse is dominated by the
+    # one-byte scanner used when CSV_PARSER_SCANNER_TEST is set.
+    parser = CSV.new("", strip: " ", quote_char: nil).send(:parser)
+    value = "#{" " * 400_000}value#{" " * 400_000}"
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    parser.send(:strip_value, value)
+    elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+    assert_equal("value", value)
+    assert_operator(elapsed, :<, 0.25)
+  end
+
   def test_no_quote
     assert_equal(["  a  ", "  b  "],
                  CSV.parse_line(%Q{"  a  ",  b  },
