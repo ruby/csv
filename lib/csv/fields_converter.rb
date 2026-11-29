@@ -37,6 +37,9 @@ class CSV
           combo.each do |sub_name|
             add_converter(sub_name)
           end
+        when nil
+          raise ArgumentError,
+                "unknown converter name: #{name.inspect} (not in CSV::#{@builtin_converters_name})"
         else        # individual named converter
           @converters << combo
         end
