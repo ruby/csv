@@ -851,6 +851,9 @@ require_relative "csv/writer"
 class CSV
 
   # The error thrown when the parser encounters illegal CSV formatting.
+  #
+  # After a CSV::InvalidEncodingError, parsing stops. After any other of
+  # these errors, CSV#shift continues reading at the next line.
   class MalformedCSVError < RuntimeError
     attr_reader :line_number
     alias_method :lineno, :line_number
@@ -860,12 +863,22 @@ class CSV
     end
   end
 
-  # The error thrown when the parser encounters invalid encoding in CSV.
+  # The error thrown when the parser encounters invalid encoding in CSV,
+  # or when the input File or IO can't convert the data to the internal
+  # encoding. In the second case, the original Encoding error is #cause.
+  # Parsing stops at this error; see CSV#shift. With String input, a
+  # conversion error is raised by CSV.new as the Encoding error itself.
+  #
+  # #encoding is the encoding the data was read in. +message+ replaces
+  # the default "Invalid byte sequence in ..." text, for example for
+  # data that is valid but can't be converted.
   class InvalidEncodingError < MalformedCSVError
     attr_reader :encoding
-    def initialize(encoding, line_number)
+    def initialize(encoding,
+                   line_number,
+                   message: "Invalid byte sequence in #{encoding}")
       @encoding = encoding
-      super("Invalid byte sequence in #{encoding}", line_number)
+      super(message, line_number)
     end
   end
 
@@ -2429,6 +2442,10 @@ class CSV
     @io.respond_to?(:to_io) ? @io.to_io : @io
   end
 
+  # Returns +true+ when all of the input has been read, and +false+
+  # before the first row is read. It also returns +true+ after a
+  # CSV::InvalidEncodingError, which stops parsing, even though the
+  # input has unread data. See #shift.
   def eof?
     parser.eof?
   end
@@ -2783,6 +2800,24 @@ class CSV
   #   csv.close
   #   # Raises IOError (not opened for reading)
   #   csv.shift
+  #
+  # Raises CSV::InvalidEncodingError if the data has an invalid byte
+  # sequence, or if the IO can't convert it to the internal encoding.
+  # Parsing stops at that error: later calls return +nil+, #eof? returns
+  # +true+, and the rest of the input isn't read. So a loop that rescues
+  # CSV::MalformedCSVError and continues ends at the first such error,
+  # and #eof? doesn't show whether all the input was read.
+  #
+  # The rows before the error are returned, except with String input,
+  # and except when the error is in the data read from the start of a
+  # File or IO to detect the row separator (with the default
+  # <tt>row_sep: :auto</tt>).
+  #
+  # To read past invalid data, replace it before parsing. String#scrub
+  # does this for a String; for a large IO, scrub each line as it is
+  # read. When the IO converts to a different internal encoding,
+  # <tt>invalid: :replace</tt> and <tt>undef: :replace</tt>, which
+  # CSV.open passes to File.open, also replace it.
   def shift
     parser.parse do |row|
       return row

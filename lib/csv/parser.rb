@@ -35,6 +35,10 @@ class CSV
     class InvalidEncoding < StandardError
     end
 
+    # Raised when the input IO can't transcode its data.
+    class InvalidTranscoding < InvalidEncoding
+    end
+
     # Raised when unexpected case is happen.
     class UnexpectedError < StandardError
     end
@@ -92,6 +96,9 @@ class CSV
     # CSV::InputsScanner.scan() tries to match with pattern at the current position.
     # If there's a match, the scanner advances the "scan pointer" and returns the matched string.
     # Otherwise, the scanner returns nil.
+    # If reading the next chunk after a match fails with InvalidEncoding,
+    # scan() still returns the match, and the error is raised when the
+    # scanner next reads from the input that failed.
     #
     # CSV::InputsScanner.rest() returns the "rest" of the string (i.e. everything after the scan pointer).
     # If there is no more data (eos? = true), it returns "".
@@ -104,6 +111,8 @@ class CSV
         @chunk_size = chunk_size
         @last_scanner = @inputs.empty?
         @keeps = []
+        @pending_invalid_encoding = nil
+        @pending_invalid_encoding_input = nil
         read_chunk
       end
 
@@ -155,23 +164,35 @@ class CSV
 
       def scan(pattern)
         # trace(__method__, pattern, :start)
+        read_chunk if @pending_invalid_encoding and @scanner.eos?
         value = @scanner.scan(pattern)
         # trace(__method__, pattern, :done, :last, value) if @last_scanner
         return value if @last_scanner
 
-        read_chunk if value and @scanner.eos?
+        if value and @scanner.eos?
+          begin
+            read_chunk
+          rescue InvalidEncoding => error
+            # scan() never extends a match into the next chunk, so the
+            # error can wait for the next read.
+            defer_invalid_encoding(error)
+          end
+        end
         # trace(__method__, pattern, :done, value)
         value
       end
 
       def scan_all(pattern)
         # trace(__method__, pattern, :start)
+        read_chunk if @pending_invalid_encoding and @scanner.eos?
         value = @scanner.scan(pattern)
         # trace(__method__, pattern, :done, :last, value) if @last_scanner
         return value if @last_scanner
 
         # trace(__method__, pattern, :done, :nil) if value.nil?
         return nil if value.nil?
+        # The value may continue in the next chunk, so a failed read here
+        # raises at once instead of being deferred like in scan().
         while @scanner.eos? and read_chunk and (sub_value = @scanner.scan(pattern))
           # trace(__method__, pattern, :sub, sub_value)
           value << sub_value
@@ -304,26 +325,80 @@ class CSV
         # trace(__method__, :done)
       end
 
+      def defer_invalid_encoding(error)
+        @pending_invalid_encoding = error
+        @pending_invalid_encoding_input = @inputs.first
+      end
+
+      # Raises the deferred error once the next read would come from the
+      # input that failed. Data that keep_back pushed back in front of it
+      # is read first.
+      def raise_pending_invalid_encoding
+        error = @pending_invalid_encoding
+        return if error.nil?
+        return unless @inputs.first.equal?(@pending_invalid_encoding_input)
+        @pending_invalid_encoding = nil
+        @pending_invalid_encoding_input = nil
+        raise error
+      end
+
+      # When the previous chunk ends with the start of the row separator
+      # and +chunk+ starts with the remainder, returns that remainder;
+      # otherwise nil.
+      def row_separator_rest(chunk)
+        # There is no previous chunk while the first chunk is read.
+        return nil if @scanner.nil?
+        return nil if @row_separator.size < 2
+        previous = @scanner.string
+        (1...@row_separator.size).each do |n|
+          next unless previous.end_with?(@row_separator[0, n])
+          rest = @row_separator[n..-1]
+          return rest if chunk.byteslice(0, rest.bytesize).b == rest.b
+        end
+        nil
+      end
+
       def read_chunk
+        raise_pending_invalid_encoding
         return false if @last_scanner
 
-        adjust_last_keep
-
+        # Call adjust_last_keep only just before replacing @scanner: it
+        # copies the kept part of @scanner into the keep's buffer, so if
+        # @scanner stays (a failed read), keep_end returns that part twice.
         input = @inputs.first
         case input
         when StringIO
           string = input.read
           raise InvalidEncoding unless string.valid_encoding?
           # trace(__method__, :stringio, string)
+          adjust_last_keep
           @scanner = StringScanner.new(string)
           @inputs.shift
           @last_scanner = @inputs.empty?
           true
         else
-          chunk = input.gets(@row_separator, @chunk_size)
+          begin
+            chunk = input.gets(@row_separator, @chunk_size)
+          rescue Encoding::InvalidByteSequenceError,
+                 Encoding::UndefinedConversionError => error
+            # IO#gets discards the data it read before the error, so when
+            # the previous chunk ended in the middle of the row separator,
+            # the rest of it is lost with the previous row.
+            raise InvalidTranscoding, cause: error
+          end
           if chunk
-            raise InvalidEncoding unless chunk.valid_encoding?
+            unless chunk.valid_encoding?
+              rest = row_separator_rest(chunk)
+              raise InvalidEncoding unless rest
+              # Scan the rest of the row separator first so the previous
+              # row can end, and raise the error on the next read.
+              adjust_last_keep
+              @scanner = StringScanner.new(rest)
+              defer_invalid_encoding(InvalidEncoding.new)
+              return true
+            end
             # trace(__method__, :chunk, chunk)
+            adjust_last_keep
             @scanner = StringScanner.new(chunk)
             if Parser.eof?(input)
               @inputs.shift
@@ -332,6 +407,7 @@ class CSV
             true
           else
             # trace(__method__, :no_chunk)
+            adjust_last_keep
             @scanner = StringScanner.new("".encode(@encoding))
             @inputs.shift
             @last_scanner = @inputs.empty?
@@ -349,6 +425,8 @@ class CSV
       @input = input
       @options = options
       @samples = []
+      @samples_transcoding_error = nil
+      @invalid_encoding_after_broken_line = nil
 
       prepare
     end
@@ -421,16 +499,33 @@ class CSV
       end
 
       begin
-        @scanner ||= build_scanner
-        __send__(@parse_method, &block)
-      rescue InvalidEncoding
-        if @scanner
-          ignore_broken_line
-          lineno = @lineno
-        else
-          lineno = @lineno + 1
+        unless @scanner
+          if @samples_transcoding_error
+            raise InvalidTranscoding, cause: @samples_transcoding_error
+          end
+          begin
+            @scanner = build_scanner
+          rescue InvalidEncodingError
+            # build_scanner raises InvalidEncodingError itself when the
+            # whole input is one string.
+            finish_scanner
+            raise
+          end
         end
-        raise InvalidEncodingError.new(@encoding, lineno)
+        if @invalid_encoding_after_broken_line
+          error = @invalid_encoding_after_broken_line
+          @invalid_encoding_after_broken_line = nil
+          raise error
+        end
+        __send__(@parse_method, &block)
+      rescue InvalidEncoding => error
+        # The error is in the line after the last row. For a transcoding
+        # error in the samples, IO#gets discards the data it read before
+        # the error, so that line isn't known and line 1 is reported.
+        @lineno += 1
+        finish_scanner
+        cause = error.is_a?(InvalidTranscoding) ? error.cause : error
+        raise invalid_encoding_error(error, @lineno), cause: cause
       rescue UnexpectedError => error
         if @scanner
           ignore_broken_line
@@ -723,6 +818,12 @@ class CSV
             end
           rescue IOError
             # do nothing:  ensure will set default
+          rescue Encoding::InvalidByteSequenceError,
+                 Encoding::UndefinedConversionError => error
+            # #parse raises this as InvalidEncodingError. Raising it here
+            # would fail the parser's construction, and CSV would build a
+            # new parser, reading on from the IO, on every call.
+            @samples_transcoding_error = error
           end
         end
         separator = InputRecordSeparator.value if separator == :auto
@@ -1254,6 +1355,42 @@ class CSV
       @scanner.scan_all(@not_line_end)
       @scanner.scan_all(@line_end)
       @lineno += 1
+    rescue InvalidEncoding => error
+      # The line end can reach an invalid next chunk. Raise the error on
+      # the next #parse call, so the error for the broken line comes
+      # first.
+      @lineno += 1
+      @invalid_encoding_after_broken_line = error
+    end
+
+    # Replaces the scanner with an empty one, so later #parse calls
+    # yield no data rows, #eof? returns true and #line returns "".
+    def finish_scanner
+      @scanner = Scanner.new("".encode(@encoding))
+      @scanner.keep_start
+      @last_line = nil
+    end
+
+    def invalid_encoding_error(error, lineno)
+      cause = error.cause if error.is_a?(InvalidTranscoding)
+      return InvalidEncodingError.new(@encoding, lineno) if cause.nil?
+
+      # Use the IO's encodings: the cause names the step that failed,
+      # which can be an intermediate encoding such as UTF-8.
+      source = io_encoding(:external_encoding) || cause.source_encoding
+      if cause.is_a?(Encoding::UndefinedConversionError)
+        destination =
+          io_encoding(:internal_encoding) || cause.destination_encoding
+        message = "Undefined conversion from #{source} to #{destination}"
+        InvalidEncodingError.new(source, lineno, message: message)
+      else
+        InvalidEncodingError.new(source, lineno)
+      end
+    end
+
+    def io_encoding(name)
+      return nil unless @input.respond_to?(name)
+      @input.public_send(name)
     end
 
     def start_row
