@@ -68,9 +68,11 @@ generating uses <tt>"\n"</tt> as the row separator:
 
 Parsing, on the other hand, invokes auto-discovery of the row separator.
 
-Auto-discovery reads ahead in the data looking for the next <tt>\r\n</tt>, +\n+, or +\r+ sequence.
-The sequence will be selected even if it occurs in a quoted field,
-assuming that you would have the same line endings there.
+Auto-discovery reads ahead in the data looking for the next <tt>\r\n</tt>, +\n+, or +\r+ sequence
+that is not inside a quoted field.
+A carriage return that belongs to a quoted field does not decide the separator,
+so a file written with the default <tt>"\n"</tt> separator still parses when a field contains <tt>"\r"</tt>.
+If the sample has no line ending outside quotes, the first <tt>\r\n</tt>, +\n+, or +\r+ anywhere in it is used.
 
 Example:
   str = CSV.generate do |csv|

@@ -731,6 +731,9 @@ class CSV
     end
 
     def detect_row_separator(sample, cr, lf)
+      detected = first_unquoted_row_separator(sample, cr, lf)
+      return detected if detected
+
       lf_index = sample.index(lf)
       if lf_index
         cr_index = sample[0, lf_index].index(cr)
@@ -752,6 +755,39 @@ class CSV
       else
         :auto
       end
+    end
+
+    # The first row separator that is not inside a quoted field. A quoted
+    # "\r" must not hide the "\n" that actually ends the row. nil when every
+    # candidate is quoted, so the caller can fall back to the first candidate
+    # anywhere in the sample.
+    def first_unquoted_row_separator(sample, cr, lf)
+      quote = @quote_character
+      return nil if quote.nil? || quote.empty?
+
+      quote_length = quote.length
+      crlf = cr + lf
+      index = 0
+      length = sample.length
+      in_quotes = false
+      while index < length
+        if sample[index, quote_length] == quote
+          if in_quotes && sample[index + quote_length, quote_length] == quote
+            index += quote_length * 2
+            next
+          end
+          in_quotes = !in_quotes
+          index += quote_length
+          next
+        end
+        unless in_quotes
+          return crlf if sample[index, crlf.length] == crlf
+          return cr if sample[index, cr.length] == cr
+          return lf if sample[index, lf.length] == lf
+        end
+        index += 1
+      end
+      nil
     end
 
     def prepare_line
