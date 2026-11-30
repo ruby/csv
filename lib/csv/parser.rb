@@ -558,6 +558,13 @@ class CSV
         end
         @strip = @strip.encode(@encoding)
         @escaped_strip = Regexp.escape(@strip)
+        # One match for both ends. A delete_prefix! loop copies the
+        # remainder on every character (csv#396).
+        @line_strip = Regexp.new(
+          "\\A".encode(@encoding) + @escaped_strip +
+          "+|".encode(@encoding) + @escaped_strip +
+          "+\\z".encode(@encoding)
+        )
         if @quote_character
           @strip_value = Regexp.new(@escaped_strip +
                                     "+".encode(@encoding))
@@ -1238,12 +1245,7 @@ class CSV
 
       case @strip
       when String
-        while value.delete_prefix!(@strip)
-          # do nothing
-        end
-        while value.delete_suffix!(@strip)
-          # do nothing
-        end
+        value.gsub!(@line_strip, "")
       else
         value.strip!
       end
