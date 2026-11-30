@@ -130,6 +130,15 @@ class CSV
                 yield(buffer)
                 buffer = nil
                 next if line.empty?
+                # The remainder was already taken from this chunk. Leaving
+                # the scanner at its start drops those bytes on the next
+                # read, so a later re-parse of the row cannot see them.
+                unless line.end_with?(row_separator)
+                  position += line.bytesize
+                  @scanner.pos = position
+                  buffer = line
+                  next
+                end
               else
                 buffer << line
                 line = buffer
