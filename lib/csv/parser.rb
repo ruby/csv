@@ -612,14 +612,22 @@ class CSV
         @first_column_separators = nil
       end
 
-      escaped_row_separator = Regexp.escape(@row_separator)
-      @row_end = Regexp.new(escaped_row_separator)
-      if @row_separator.size > 1
-        @row_ends = @row_separator.each_char.collect do |char|
-          Regexp.new(Regexp.escape(char))
-        end
-      else
+      if @row_separator.empty?
+        # Regexp.new("") is //, which matches at every position and consumes
+        # nothing. parse_row_end would then succeed forever and emit empty rows.
+        # An empty separator means the input is one row, so it never matches.
+        @row_end = /(?!)/
         @row_ends = nil
+      else
+        escaped_row_separator = Regexp.escape(@row_separator)
+        @row_end = Regexp.new(escaped_row_separator)
+        if @row_separator.size > 1
+          @row_ends = @row_separator.each_char.collect do |char|
+            Regexp.new(Regexp.escape(char))
+          end
+        else
+          @row_ends = nil
+        end
       end
 
       @cr = "\r".encode(@encoding)
@@ -1220,6 +1228,7 @@ class CSV
     end
 
     def parse_row_end
+      return false if @row_separator.empty?
       return true if @scanner.scan(@row_end)
       return false unless @row_ends
       @scanner.keep_start
