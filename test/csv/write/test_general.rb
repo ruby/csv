@@ -26,6 +26,30 @@ module TestCSVWriteGeneral
                  generate_line(["foo", %Q["bar"], "baz"]))
   end
 
+  def test_quote_invalid_encoding
+    ["UTF-8", "Shift_JIS", "EUC-JP"].each do |name|
+      newline = "x\xFF\nadmin,true".dup.force_encoding(name)
+      assert_equal(%Q["x\xFF\nadmin,true"#{$INPUT_RECORD_SEPARATOR}].b,
+                   generate_line([newline]).b,
+                   name)
+      comma = "x\xFF,approved".dup.force_encoding(name)
+      assert_equal(%Q["x\xFF,approved"#{$INPUT_RECORD_SEPARATOR}].b,
+                   generate_line([comma]).b,
+                   name)
+      quote = "x\xFF\"y".dup.force_encoding(name)
+      assert_equal(%Q["x\xFF""y"#{$INPUT_RECORD_SEPARATOR}].b,
+                   generate_line([quote]).b,
+                   name)
+      line = generate_line(["user", newline, "role"])
+      assert_equal([["user", newline.b, "role"]],
+                   CSV.parse(line.b, encoding: "ASCII-8BIT"),
+                   name)
+    end
+    plain = "x\xFFok".dup.force_encoding("UTF-8")
+    assert_equal("x\xFFok#{$INPUT_RECORD_SEPARATOR}",
+                 generate_line([plain]))
+  end
+
   def test_quote_lf
     assert_equal(%Q["""\n","""\n"#{$INPUT_RECORD_SEPARATOR}],
                  generate_line([%Q["\n], %Q["\n]]))
