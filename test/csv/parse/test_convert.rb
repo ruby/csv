@@ -162,4 +162,27 @@ class TestCSVParseConvert < Test::Unit::TestCase
     CSV
     assert_equal(expected, table.to_a)
   end
+
+  def test_unknown_converter_name
+    message = "unknown converter name: :bogus (not in CSV::Converters)"
+    assert_raise_with_message(ArgumentError, message) do
+      CSV.parse_line("1,2", converters: [:integer, :bogus])
+    end
+    assert_raise_with_message(ArgumentError, message) do
+      CSV.new("1,2").convert(:bogus)
+    end
+    assert_raise_with_message(ArgumentError, 'unknown converter name: "integer" (not in CSV::Converters)') do
+      CSV.parse_line("1,2", converters: "integer")
+    end
+  end
+
+  def test_unknown_header_converter_name
+    message = "unknown converter name: :bogus (not in CSV::HeaderConverters)"
+    assert_raise_with_message(ArgumentError, message) do
+      CSV.parse("A,B\n1,2\n", headers: true, header_converters: :bogus)
+    end
+    assert_raise_with_message(ArgumentError, message) do
+      CSV.new("A,B\n1,2\n", headers: true).header_convert(:bogus)
+    end
+  end
 end
