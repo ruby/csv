@@ -1238,11 +1238,26 @@ class CSV
 
       case @strip
       when String
-        while value.delete_prefix!(@strip)
-          # do nothing
+        strip_bytesize = @strip.bytesize
+        bytesize = value.bytesize
+        start = 0
+        if strip_bytesize == 1
+          strip_byte = @strip.getbyte(0)
+          while start < bytesize && value.getbyte(start) == strip_byte
+            start += 1
+          end
+        else
+          while start + strip_bytesize <= bytesize
+            i = 0
+            while i < strip_bytesize && value.getbyte(start + i) == @strip.getbyte(i)
+              i += 1
+            end
+            break if i < strip_bytesize
+            start += strip_bytesize
+          end
         end
+        value = value.byteslice(start, bytesize - start) if start > 0
         while value.delete_suffix!(@strip)
-          # do nothing
         end
       else
         value.strip!

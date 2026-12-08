@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # frozen_string_literal: false
 
+require "timeout"
 require_relative "../helper"
 
 class TestCSVParseStrip < Test::Unit::TestCase
@@ -49,6 +50,62 @@ class TestCSVParseStrip < Test::Unit::TestCase
                  CSV.parse_line(%Q{"  a  ",  b  },
                                 strip: %Q{"},
                                 quote_char: nil))
+  end
+
+  def test_no_quote_all_strip
+    assert_equal([],
+                 CSV.parse_line("     ",
+                                strip: " ",
+                                quote_char: nil))
+    assert_equal([nil, nil],
+                 CSV.parse_line("   ,   ",
+                                strip: " ",
+                                quote_char: nil))
+  end
+
+  def test_no_quote_multibyte
+    assert_equal(["a　b", "c"],
+                 CSV.parse_line("　　a　b　　,　c　",
+                                strip: "　",
+                                quote_char: nil))
+  end
+
+  def test_no_quote_utf16
+    line = "  a  ,  b  ".encode("UTF-16BE")
+    assert_equal(["a".encode("UTF-16BE"), "b".encode("UTF-16BE")],
+                 CSV.parse_line(line,
+                                strip: " ",
+                                quote_char: nil,
+                                encoding: "UTF-16BE"))
+  end
+
+  def test_no_quote_shift_jis
+    line = "\\\\表\\\\".encode("Shift_JIS")
+    assert_equal(["表".encode("Shift_JIS")],
+                 CSV.parse_line(line,
+                                strip: "\\",
+                                quote_char: nil,
+                                encoding: "Shift_JIS"))
+  end
+
+  def test_no_quote_ascii_8bit
+    line = "  a  ,  b  ".b
+    assert_equal(["a".b, "b".b],
+                 CSV.parse_line(line,
+                                strip: " ",
+                                quote_char: nil,
+                                encoding: "ASCII-8BIT"))
+  end
+
+  def test_no_quote_large_padded_field
+    padding = " " * 200_000
+    line = "#{padding}a#{padding}"
+    result = Timeout.timeout(5) do
+      CSV.parse_line(line,
+                     strip: " ",
+                     quote_char: nil)
+    end
+    assert_equal(["a"], result)
   end
 
   def test_do_not_strip_cr
