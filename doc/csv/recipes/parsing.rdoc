@@ -48,6 +48,7 @@ All code snippets on this page assume that the following has been executed:
     - {Recipe: Convert Fields to Times}[#label-Recipe-3A+Convert+Fields+to+Times]
     - {Recipe: Convert Assorted Fields to Objects}[#label-Recipe-3A+Convert+Assorted+Fields+to+Objects]
     - {Recipe: Convert Fields to Other Objects}[#label-Recipe-3A+Convert+Fields+to+Other+Objects]
+    - {Recipe: Convert Quantities and Preserve Identifiers}[#label-Recipe-3A+Convert+Quantities+and+Preserve+Identifiers]
   - {Recipe: Filter Field Strings}[#label-Recipe-3A+Filter+Field+Strings]
   - {Recipe: Register Field Converters}[#label-Recipe-3A+Register+Field+Converters]
   - {Using Multiple Field Converters}[#label-Using+Multiple+Field+Converters]
@@ -408,6 +409,26 @@ that converts each column-1 value to a \Rational object:
   source = "Name,Value\nfoo,0\nbar,1\nbaz,2\n"
   parsed = CSV.parse(source, headers: true, converters: rational_converter)
   parsed.map {|row| row['Value'].class} # => [Rational, Rational, Rational]
+
+===== Recipe: Convert Quantities and Preserve Identifiers
+
+The built-in +:integer+ converter tries every field. For identifiers,
+it can collapse distinct keys such as <tt>001</tt> and <tt>1</tt>.
+It may also read leading-zero values as octal, so <tt>010</tt> becomes <tt>8</tt>.
+
+Download the {workbook handoff example CSV}[https://spreadsheettoapp.ai/examples/csv-workbook-identifier-handoff.csv]
+and use the header to convert only the quantity column:
+
+  path = 'csv-workbook-identifier-handoff.csv'
+  converted = CSV.read(path, headers: true, converters: :integer)
+  converted['ExternalID'] # => [1, 1, 8, 10, 9876543210987654]
+
+  quantity_converter = proc do |field, field_info|
+    field_info.header == 'Quantity' && field ? Integer(field, 10) : field
+  end
+  parsed = CSV.read(path, headers: true, converters: quantity_converter)
+  parsed['ExternalID'] # => ["001", "1", "010", "10", "9876543210987654"]
+  parsed['Quantity'] # => [6, 14, 6, 14, 8]
 
 ==== Recipe: Filter Field Strings
 
