@@ -1002,15 +1002,47 @@ class CSV
     # Limit rows if option +limit+ is given like +2+:
     #   table.to_csv(limit: 2) # => "Name,Value\nfoo,0\nbar,1\n"
     def to_csv(write_headers: true, limit: nil, **options)
-      array = write_headers ? [headers.to_csv(**options)] : []
+      lines = []
+      lines << headers if write_headers
       limit ||= @table.size
       limit = @table.size + 1 + limit if limit < 0
       limit = 0 if limit < 0
       @table.first(limit).each do |row|
-        array.push(row.fields.to_csv(**options)) unless row.header_row?
+        lines << row.fields unless row.header_row?
       end
 
-      array.join("")
+      encoding = options[:encoding]
+      unless encoding
+        first_fields = lines.first || []
+        first_string = first_fields.find {|field| field.is_a?(String)}
+        if first_string and !first_string.encoding.ascii_compatible?
+          # Separators must be in the encoding for an ASCII
+          # incompatible encoding such as UTF-16LE.
+          encoding = first_string.encoding
+        else
+          # StringIO#write for a US-ASCII StringIO uses the encoding
+          # of the first non ASCII line and raises an error for a
+          # non ASCII line in another encoding.
+          encoding = Encoding::US_ASCII
+        end
+      end
+      output = StringIO.new
+      # StringIO#write with stringio bundled in Ruby 2.5/2.6 uses the
+      # current encoding of the output String without
+      # StringIO#set_encoding.
+      output.set_encoding(encoding)
+      generator = CSV.new(output, **options)
+      lines.each do |fields|
+        generator << fields
+      end
+      csv = output.string
+      if !options[:encoding] and
+          csv.encoding == Encoding::US_ASCII and
+          !csv.ascii_only?
+        # StringIO#write keeps US-ASCII for ASCII-8BIT lines.
+        csv.force_encoding(Encoding::ASCII_8BIT)
+      end
+      csv
     end
     alias_method :to_s, :to_csv
 
