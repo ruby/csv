@@ -2918,7 +2918,7 @@ baz,2
 
 
           <div class="method-source-code" id="filter-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1261</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1260</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">filter</span>(<span class="ruby-identifier">input</span>=<span class="ruby-keyword">nil</span>, <span class="ruby-identifier">output</span>=<span class="ruby-keyword">nil</span>, <span class="ruby-operator">**</span><span class="ruby-identifier">options</span>)
   <span class="ruby-comment"># parse options for input, output, or both</span>
   <span class="ruby-identifier">in_options</span>, <span class="ruby-identifier">out_options</span> = <span class="ruby-constant">Hash</span>.<span class="ruby-identifier">new</span>, {<span class="ruby-value">row_sep</span><span class="ruby-value">:</span> <span class="ruby-constant">InputRecordSeparator</span>.<span class="ruby-identifier">value</span>}
@@ -3241,7 +3241,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="foreach-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1391</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1390</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">foreach</span>(<span class="ruby-identifier">path_or_io</span>, <span class="ruby-identifier">mode</span>=<span class="ruby-string">&quot;</span><span class="ruby-string">r</span><span class="ruby-string">&quot;</span>, <span class="ruby-operator">**</span><span class="ruby-identifier">options</span>, <span class="ruby-operator">&amp;</span><span class="ruby-identifier">block</span>)
   <span class="ruby-keyword">return</span> <span class="ruby-identifier">to_enum</span>(<span class="ruby-identifier">__method__</span>, <span class="ruby-identifier">path_or_io</span>, <span class="ruby-identifier">mode</span>, <span class="ruby-operator">**</span><span class="ruby-identifier">options</span>) <span class="ruby-keyword">unless</span> <span class="ruby-identifier">block_given?</span>
   <span class="ruby-identifier">open</span>(<span class="ruby-identifier">path_or_io</span>, <span class="ruby-identifier">mode</span>, <span class="ruby-operator">**</span><span class="ruby-identifier">options</span>) <span class="ruby-keyword">do</span> <span class="ruby-operator">|</span><span class="ruby-identifier">csv</span><span class="ruby-operator">|</span>
@@ -3389,7 +3389,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="generate-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1457</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1456</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">generate</span>(<span class="ruby-identifier">str</span>=<span class="ruby-keyword">nil</span>, <span class="ruby-operator">**</span><span class="ruby-identifier">options</span>)
   <span class="ruby-identifier">encoding</span> = <span class="ruby-identifier">options</span>[<span class="ruby-value">:</span><span class="ruby-value">encoding</span>]
   <span class="ruby-comment"># add a default empty String, if none was given</span>
@@ -3514,7 +3514,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="generate_line-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1505</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1504</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">generate_line</span>(<span class="ruby-identifier">row</span>, <span class="ruby-operator">**</span><span class="ruby-identifier">options</span>)
   <span class="ruby-identifier">options</span> = {<span class="ruby-value">row_sep</span><span class="ruby-value">:</span> <span class="ruby-constant">InputRecordSeparator</span>.<span class="ruby-identifier">value</span>}.<span class="ruby-identifier">merge</span>(<span class="ruby-identifier">options</span>)
   <span class="ruby-identifier">str</span> = <span class="ruby-operator">+</span><span class="ruby-string">&quot;</span><span class="ruby-string">&quot;</span>
@@ -3620,7 +3620,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="generate_lines-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1560</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1559</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">generate_lines</span>(<span class="ruby-identifier">rows</span>, <span class="ruby-operator">**</span><span class="ruby-identifier">options</span>)
   <span class="ruby-keyword">self</span>.<span class="ruby-identifier">generate</span>(<span class="ruby-operator">**</span><span class="ruby-identifier">options</span>) <span class="ruby-keyword">do</span> <span class="ruby-operator">|</span><span class="ruby-identifier">csv</span><span class="ruby-operator">|</span>
     <span class="ruby-identifier">rows</span>.<span class="ruby-identifier">each</span> <span class="ruby-keyword">do</span> <span class="ruby-operator">|</span><span class="ruby-identifier">row</span><span class="ruby-operator">|</span>
@@ -3730,8 +3730,7 @@ BAZ,-2</pre>
             <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1028</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">instance</span>(<span class="ruby-identifier">data</span> = <span class="ruby-identifier">$stdout</span>, <span class="ruby-operator">**</span><span class="ruby-identifier">options</span>)
   <span class="ruby-comment"># create a _signature_ for this method call, data object and options</span>
-  <span class="ruby-identifier">sig</span> = [<span class="ruby-identifier">data</span>.<span class="ruby-identifier">object_id</span>] <span class="ruby-operator">+</span>
-        <span class="ruby-identifier">options</span>.<span class="ruby-identifier">values_at</span>(<span class="ruby-operator">*</span><span class="ruby-constant">DEFAULT_OPTIONS</span>.<span class="ruby-identifier">keys</span>)
+  <span class="ruby-identifier">sig</span> = [<span class="ruby-keyword">self</span>, <span class="ruby-identifier">data</span>.<span class="ruby-identifier">object_id</span>, <span class="ruby-identifier">options</span>]
 
   <span class="ruby-comment"># fetch or create the instance for this signature</span>
   <span class="ruby-identifier">@@instances</span> ||= <span class="ruby-constant">Hash</span>.<span class="ruby-identifier">new</span>
@@ -3855,7 +3854,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="new-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2036</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2035</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">initialize</span>(<span class="ruby-identifier">data</span>,
                <span class="ruby-value">col_sep:</span> <span class="ruby-string">&quot;</span><span class="ruby-string">,</span><span class="ruby-string">&quot;</span>,
                <span class="ruby-value">row_sep:</span> <span class="ruby-value">:</span><span class="ruby-value">auto</span>,
@@ -4049,7 +4048,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="open-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1649</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1648</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">open</span>(<span class="ruby-identifier">path_or_io</span>, <span class="ruby-identifier">mode</span>=<span class="ruby-string">&quot;</span><span class="ruby-string">r</span><span class="ruby-string">&quot;</span>, <span class="ruby-operator">**</span><span class="ruby-identifier">options</span>)
   <span class="ruby-comment"># wrap a File opened with the remaining +args+ with no newline</span>
   <span class="ruby-comment"># decorator</span>
@@ -4287,7 +4286,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="parse-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1827</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1826</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">parse</span>(<span class="ruby-identifier">str</span>, <span class="ruby-operator">**</span><span class="ruby-identifier">options</span>, <span class="ruby-operator">&amp;</span><span class="ruby-identifier">block</span>)
   <span class="ruby-identifier">csv</span> = <span class="ruby-identifier">new</span>(<span class="ruby-identifier">str</span>, <span class="ruby-operator">**</span><span class="ruby-identifier">options</span>)
 
@@ -4542,7 +4541,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="parse_line-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1900</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1899</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">parse_line</span>(<span class="ruby-identifier">line</span>, <span class="ruby-operator">**</span><span class="ruby-identifier">options</span>)
   <span class="ruby-identifier">new</span>(<span class="ruby-identifier">line</span>, <span class="ruby-operator">**</span><span class="ruby-identifier">options</span>).<span class="ruby-identifier">each</span>.<span class="ruby-identifier">first</span>
 <span class="ruby-keyword">end</span></pre>
@@ -4674,7 +4673,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="read-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1924</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1923</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">read</span>(<span class="ruby-identifier">path_or_io</span>, <span class="ruby-operator">**</span><span class="ruby-identifier">options</span>)
   <span class="ruby-identifier">open</span>(<span class="ruby-identifier">path_or_io</span>, <span class="ruby-operator">**</span><span class="ruby-identifier">options</span>) { <span class="ruby-operator">|</span><span class="ruby-identifier">csv</span><span class="ruby-operator">|</span> <span class="ruby-identifier">csv</span>.<span class="ruby-identifier">read</span> }
 <span class="ruby-keyword">end</span></pre>
@@ -4742,7 +4741,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="readlines-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1932</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1931</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">readlines</span>(<span class="ruby-identifier">path_or_io</span>, <span class="ruby-operator">**</span><span class="ruby-identifier">options</span>)
   <span class="ruby-identifier">read</span>(<span class="ruby-identifier">path_or_io</span>, <span class="ruby-operator">**</span><span class="ruby-identifier">options</span>)
 <span class="ruby-keyword">end</span></pre>
@@ -4794,7 +4793,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="table-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1951</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 1950</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">table</span>(<span class="ruby-identifier">path_or_io</span>, <span class="ruby-operator">**</span><span class="ruby-identifier">options</span>)
   <span class="ruby-identifier">default_options</span> = {
     <span class="ruby-value">headers</span><span class="ruby-value">:</span>           <span class="ruby-keyword">true</span>,
@@ -4883,7 +4882,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="3C-3C-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2496</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2495</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">&lt;&lt;</span>(<span class="ruby-identifier">row</span>)
   <span class="ruby-identifier">writer</span> <span class="ruby-operator">&lt;&lt;</span> <span class="ruby-identifier">row</span>
   <span class="ruby-keyword">self</span>
@@ -5024,7 +5023,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="binmode-3F-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2396</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2395</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">binmode?</span>
   <span class="ruby-keyword">if</span> <span class="ruby-ivar">@io</span>.<span class="ruby-identifier">respond_to?</span>(<span class="ruby-value">:</span><span class="ruby-value">binmode?</span>)
     <span class="ruby-ivar">@io</span>.<span class="ruby-identifier">binmode?</span>
@@ -5080,7 +5079,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="col_sep-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2144</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2143</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">col_sep</span>
   <span class="ruby-identifier">parser</span>.<span class="ruby-identifier">column_separator</span>
 <span class="ruby-keyword">end</span></pre>
@@ -5143,7 +5142,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="convert-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2567</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2566</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">convert</span>(<span class="ruby-identifier">name</span> = <span class="ruby-keyword">nil</span>, <span class="ruby-operator">&amp;</span><span class="ruby-identifier">converter</span>)
   <span class="ruby-identifier">parser_fields_converter</span>.<span class="ruby-identifier">add_converter</span>(<span class="ruby-identifier">name</span>, <span class="ruby-operator">&amp;</span><span class="ruby-identifier">converter</span>)
 <span class="ruby-keyword">end</span></pre>
@@ -5269,7 +5268,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="converters-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2217</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2216</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">converters</span>
   <span class="ruby-identifier">parser_fields_converter</span>.<span class="ruby-identifier">map</span> <span class="ruby-keyword">do</span> <span class="ruby-operator">|</span><span class="ruby-identifier">converter</span><span class="ruby-operator">|</span>
     <span class="ruby-identifier">name</span> = <span class="ruby-constant">Converters</span>.<span class="ruby-identifier">rassoc</span>(<span class="ruby-identifier">converter</span>)
@@ -5342,7 +5341,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="each-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2678</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2677</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">each</span>(<span class="ruby-operator">&amp;</span><span class="ruby-identifier">block</span>)
   <span class="ruby-identifier">parser</span>.<span class="ruby-identifier">parse</span>(<span class="ruby-operator">&amp;</span><span class="ruby-identifier">block</span>)
 <span class="ruby-keyword">end</span></pre>
@@ -5474,7 +5473,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="eof-3F-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2432</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2431</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">eof?</span>
   <span class="ruby-identifier">parser</span>.<span class="ruby-identifier">eof?</span>
 <span class="ruby-keyword">end</span></pre>
@@ -5530,7 +5529,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="field_size_limit-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2176</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2175</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">field_size_limit</span>
   <span class="ruby-identifier">parser</span>.<span class="ruby-identifier">field_size_limit</span>
 <span class="ruby-keyword">end</span></pre>
@@ -5584,7 +5583,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="flock-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2404</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2403</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">flock</span>(<span class="ruby-operator">*</span><span class="ruby-identifier">args</span>)
   <span class="ruby-identifier">raise</span> <span class="ruby-constant">NotImplementedError</span> <span class="ruby-keyword">unless</span> <span class="ruby-ivar">@io</span>.<span class="ruby-identifier">respond_to?</span>(<span class="ruby-value">:</span><span class="ruby-value">flock</span>)
   <span class="ruby-ivar">@io</span>.<span class="ruby-identifier">flock</span>(<span class="ruby-operator">*</span><span class="ruby-identifier">args</span>)
@@ -5637,7 +5636,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="force_quotes-3F-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2307</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2306</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">force_quotes?</span>
   <span class="ruby-ivar">@writer_options</span>[<span class="ruby-value">:</span><span class="ruby-value">force_quotes</span>]
 <span class="ruby-keyword">end</span></pre>
@@ -5720,7 +5719,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="header_convert-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2633</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2632</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">header_convert</span>(<span class="ruby-identifier">name</span> = <span class="ruby-keyword">nil</span>, <span class="ruby-operator">&amp;</span><span class="ruby-identifier">converter</span>)
   <span class="ruby-identifier">header_fields_converter</span>.<span class="ruby-identifier">add_converter</span>(<span class="ruby-identifier">name</span>, <span class="ruby-operator">&amp;</span><span class="ruby-identifier">converter</span>)
 <span class="ruby-keyword">end</span></pre>
@@ -5795,7 +5794,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="header_converters-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2283</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2282</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">header_converters</span>
   <span class="ruby-identifier">header_fields_converter</span>.<span class="ruby-identifier">map</span> <span class="ruby-keyword">do</span> <span class="ruby-operator">|</span><span class="ruby-identifier">converter</span><span class="ruby-operator">|</span>
     <span class="ruby-identifier">name</span> = <span class="ruby-constant">HeaderConverters</span>.<span class="ruby-identifier">rassoc</span>(<span class="ruby-identifier">converter</span>)
@@ -5855,7 +5854,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="header_row-3F-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2749</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2748</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">header_row?</span>
   <span class="ruby-identifier">parser</span>.<span class="ruby-identifier">header_row?</span>
 <span class="ruby-keyword">end</span></pre>
@@ -5933,7 +5932,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="headers-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2241</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2240</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">headers</span>
   <span class="ruby-keyword">if</span> <span class="ruby-ivar">@writer</span>
     <span class="ruby-ivar">@writer</span>.<span class="ruby-identifier">headers</span>
@@ -5996,7 +5995,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="inspect-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2803</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2802</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">inspect</span>
   <span class="ruby-identifier">str</span> = [<span class="ruby-string">&quot;</span><span class="ruby-string">#&lt;</span><span class="ruby-string">&quot;</span>, <span class="ruby-keyword">self</span>.<span class="ruby-identifier">class</span>.<span class="ruby-identifier">to_s</span>, <span class="ruby-string">&quot;</span><span class="ruby-string"> io_type:</span><span class="ruby-string">&quot;</span>]
   <span class="ruby-comment"># show type of wrapped IO</span>
@@ -6085,7 +6084,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="ioctl-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2409</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2408</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">ioctl</span>(<span class="ruby-operator">*</span><span class="ruby-identifier">args</span>)
   <span class="ruby-identifier">raise</span> <span class="ruby-constant">NotImplementedError</span> <span class="ruby-keyword">unless</span> <span class="ruby-ivar">@io</span>.<span class="ruby-identifier">respond_to?</span>(<span class="ruby-value">:</span><span class="ruby-value">ioctl</span>)
   <span class="ruby-ivar">@io</span>.<span class="ruby-identifier">ioctl</span>(<span class="ruby-operator">*</span><span class="ruby-identifier">args</span>)
@@ -6138,7 +6137,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="liberal_parsing-3F-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2317</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2316</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">liberal_parsing?</span>
   <span class="ruby-identifier">parser</span>.<span class="ruby-identifier">liberal_parsing?</span>
 <span class="ruby-keyword">end</span></pre>
@@ -6193,7 +6192,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="line-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2382</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2381</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">line</span>
   <span class="ruby-identifier">parser</span>.<span class="ruby-identifier">line</span>
 <span class="ruby-keyword">end</span></pre>
@@ -6262,7 +6261,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="lineno-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2358</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2357</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">lineno</span>
   <span class="ruby-keyword">if</span> <span class="ruby-ivar">@writer</span>
     <span class="ruby-ivar">@writer</span>.<span class="ruby-identifier">lineno</span>
@@ -6353,7 +6352,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="max_field_size-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2188</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2187</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">max_field_size</span>
   <span class="ruby-identifier">parser</span>.<span class="ruby-identifier">max_field_size</span>
 <span class="ruby-keyword">end</span></pre>
@@ -6407,7 +6406,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="path-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2414</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2413</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">path</span>
   <span class="ruby-ivar">@io</span>.<span class="ruby-identifier">path</span> <span class="ruby-keyword">if</span> <span class="ruby-ivar">@io</span>.<span class="ruby-identifier">respond_to?</span>(<span class="ruby-value">:</span><span class="ruby-value">path</span>)
 <span class="ruby-keyword">end</span></pre>
@@ -6490,7 +6489,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="quote_char-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2164</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2163</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">quote_char</span>
   <span class="ruby-identifier">parser</span>.<span class="ruby-identifier">quote_character</span>
 <span class="ruby-keyword">end</span></pre>
@@ -6545,7 +6544,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="read-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2713</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2712</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">read</span>
   <span class="ruby-identifier">rows</span> = <span class="ruby-identifier">to_a</span>
   <span class="ruby-keyword">if</span> <span class="ruby-identifier">parser</span>.<span class="ruby-identifier">use_headers?</span>
@@ -6703,7 +6702,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="return_headers-3F-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2259</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2258</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">return_headers?</span>
   <span class="ruby-identifier">parser</span>.<span class="ruby-identifier">return_headers?</span>
 <span class="ruby-keyword">end</span></pre>
@@ -6755,7 +6754,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="rewind-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2438</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2437</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">rewind</span>
   <span class="ruby-ivar">@parser</span> = <span class="ruby-keyword">nil</span>
   <span class="ruby-ivar">@writer</span>.<span class="ruby-identifier">rewind</span> <span class="ruby-keyword">if</span> <span class="ruby-ivar">@writer</span>
@@ -6809,7 +6808,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="row_sep-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2154</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2153</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">row_sep</span>
   <span class="ruby-identifier">parser</span>.<span class="ruby-identifier">row_separator</span>
 <span class="ruby-keyword">end</span></pre>
@@ -6864,7 +6863,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="shift-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2786</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2785</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">shift</span>
   <span class="ruby-identifier">parser</span>.<span class="ruby-identifier">parse</span> <span class="ruby-keyword">do</span> <span class="ruby-operator">|</span><span class="ruby-identifier">row</span><span class="ruby-operator">|</span>
     <span class="ruby-keyword">return</span> <span class="ruby-identifier">row</span>
@@ -6960,7 +6959,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="skip_blanks-3F-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2296</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2295</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">skip_blanks?</span>
   <span class="ruby-identifier">parser</span>.<span class="ruby-identifier">skip_blanks?</span>
 <span class="ruby-keyword">end</span></pre>
@@ -7015,7 +7014,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="skip_lines-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2198</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2197</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">skip_lines</span>
   <span class="ruby-identifier">parser</span>.<span class="ruby-identifier">skip_lines</span>
 <span class="ruby-keyword">end</span></pre>
@@ -7067,7 +7066,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="stat-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2418</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2417</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">stat</span>(<span class="ruby-operator">*</span><span class="ruby-identifier">args</span>)
   <span class="ruby-identifier">raise</span> <span class="ruby-constant">NotImplementedError</span> <span class="ruby-keyword">unless</span> <span class="ruby-ivar">@io</span>.<span class="ruby-identifier">respond_to?</span>(<span class="ruby-value">:</span><span class="ruby-value">stat</span>)
   <span class="ruby-ivar">@io</span>.<span class="ruby-identifier">stat</span>(<span class="ruby-operator">*</span><span class="ruby-identifier">args</span>)
@@ -7117,7 +7116,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="to_i-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2423</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2422</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">to_i</span>
   <span class="ruby-identifier">raise</span> <span class="ruby-constant">NotImplementedError</span> <span class="ruby-keyword">unless</span> <span class="ruby-ivar">@io</span>.<span class="ruby-identifier">respond_to?</span>(<span class="ruby-value">:</span><span class="ruby-value">to_i</span>)
   <span class="ruby-ivar">@io</span>.<span class="ruby-identifier">to_i</span>
@@ -7167,7 +7166,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="to_io-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2428</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2427</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">to_io</span>
   <span class="ruby-ivar">@io</span>.<span class="ruby-identifier">respond_to?</span>(<span class="ruby-value">:</span><span class="ruby-value">to_io</span>) <span class="ruby-operator">?</span> <span class="ruby-ivar">@io</span>.<span class="ruby-identifier">to_io</span> <span class="ruby-operator">:</span> <span class="ruby-ivar">@io</span>
 <span class="ruby-keyword">end</span></pre>
@@ -7219,7 +7218,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="unconverted_fields-3F-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2231</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2230</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">unconverted_fields?</span>
   <span class="ruby-identifier">parser</span>.<span class="ruby-identifier">unconverted_fields?</span>
 <span class="ruby-keyword">end</span></pre>
@@ -7274,7 +7273,7 @@ BAZ,-2</pre>
 
 
           <div class="method-source-code" id="write_headers-3F-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2269</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv.rb, line 2268</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">write_headers?</span>
   <span class="ruby-ivar">@writer_options</span>[<span class="ruby-value">:</span><span class="ruby-value">write_headers</span>]
 <span class="ruby-keyword">end</span></pre>
