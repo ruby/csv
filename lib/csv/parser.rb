@@ -58,6 +58,15 @@ class CSV
       end
 
       def each_line(row_separator)
+        if row_separator and row_separator.empty?
+          # An empty row separator means that the input has no record
+          # separator: the whole remaining input is a single line.
+          line = rest
+          return if line.empty?
+          self.pos += line.bytesize
+          yield(line)
+          return
+        end
         position = pos
         rest.each_line(row_separator) do |line|
           position += line.bytesize
@@ -109,6 +118,23 @@ class CSV
 
       def each_line(row_separator)
         return enum_for(__method__, row_separator) unless block_given?
+        if row_separator and row_separator.empty?
+          # An empty row separator means that the input has no record
+          # separator: all of the input is a single line.
+          line = nil
+          while true
+            rest = @scanner.rest
+            if line
+              line << rest
+            else
+              line = rest.dup
+            end
+            @scanner.pos += rest.bytesize
+            break unless read_chunk
+          end
+          yield(line) unless line.nil? or line.empty?
+          return
+        end
         buffer = nil
         input = @scanner.rest
         position = @scanner.pos
@@ -320,7 +346,7 @@ class CSV
           @last_scanner = @inputs.empty?
           true
         else
-          chunk = input.gets(@row_separator, @chunk_size)
+          chunk = read_from_input(input)
           if chunk
             raise InvalidEncoding unless chunk.valid_encoding?
             # trace(__method__, :chunk, chunk)
@@ -341,6 +367,19 @@ class CSV
               read_chunk
             end
           end
+        end
+      end
+
+      def read_from_input(input)
+        if @row_separator and @row_separator.empty?
+          # An empty row separator means that the input has no record
+          # separator: IO#gets("", limit) is paragraph mode, which loses
+          # data and isn't usable here. Split on line ends only to bound
+          # the chunk size: the parser ignores them.
+          line_end = "\n".encode(@encoding)
+          input.gets(line_end, @chunk_size)
+        else
+          input.gets(@row_separator, @chunk_size)
         end
       end
     end
@@ -613,14 +652,22 @@ class CSV
         @first_column_separators = nil
       end
 
-      escaped_row_separator = Regexp.escape(@row_separator)
-      @row_end = Regexp.new(escaped_row_separator)
-      if @row_separator.size > 1
-        @row_ends = @row_separator.each_char.collect do |char|
-          Regexp.new(Regexp.escape(char))
-        end
-      else
+      if @row_separator.empty?
+        # An empty row separator means that the input has no record
+        # separator: a pattern that never matches keeps the parser from
+        # finding a (zero-width) row end forever.
+        @row_end = Regexp.new("(?!)".encode(@encoding))
         @row_ends = nil
+      else
+        escaped_row_separator = Regexp.escape(@row_separator)
+        @row_end = Regexp.new(escaped_row_separator)
+        if @row_separator.size > 1
+          @row_ends = @row_separator.each_char.collect do |char|
+            Regexp.new(Regexp.escape(char))
+          end
+        else
+          @row_ends = nil
+        end
       end
 
       @cr = "\r".encode(@encoding)
