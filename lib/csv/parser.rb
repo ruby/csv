@@ -696,7 +696,9 @@ class CSV
         lf = "\n".encode(@encoding)
         if @input.is_a?(StringIO)
           pos = @input.pos
-          separator = detect_row_separator(@input.read, cr, lf)
+          sample = @input.read
+          separator = detect_unquoted_row_separator(sample, cr, lf) ||
+                      detect_row_separator(sample, cr, lf)
           @input.seek(pos)
         elsif @input.respond_to?(:gets)
           if @input.is_a?(File)
@@ -719,7 +721,12 @@ class CSV
 
               @samples << sample
 
-              separator = detect_row_separator(sample, cr, lf)
+              if @samples.size == 1
+                separator = detect_unquoted_row_separator(sample, cr, lf) ||
+                            detect_row_separator(sample, cr, lf)
+              else
+                separator = detect_row_separator(sample, cr, lf)
+              end
             end
           rescue IOError
             # do nothing:  ensure will set default
@@ -728,6 +735,47 @@ class CSV
         separator = InputRecordSeparator.value if separator == :auto
       end
       separator.to_s.encode(@encoding)
+    end
+
+    # Detects the row separator like detect_row_separator but ignores
+    # CR and LF in quoted fields. Returns nil if detect_row_separator
+    # should be used instead: there is no quote before the first LF or
+    # a quoted field isn't closed (e.g. a line skipped by skip_lines).
+    def detect_unquoted_row_separator(sample, cr, lf)
+      return nil if @quote_character.nil?
+      lf_index = sample.index(lf)
+      return nil if lf_index and !sample[0, lf_index].include?(@quote_character)
+      offset = 0
+      while (quote_index = sample.index(@quote_character, offset))
+        separator = detect_row_separator(sample[offset...quote_index], cr, lf)
+        return separator unless separator == :auto
+        if quote_at_field_start?(sample, quote_index)
+          offset = find_quoted_field_end(sample, quote_index + 1)
+          return nil if offset.nil?
+        else
+          # A quote character in an unquoted field with liberal_parsing.
+          offset = quote_index + 1
+        end
+      end
+      detect_row_separator(sample[offset..-1], cr, lf)
+    end
+
+    def quote_at_field_start?(sample, quote_index)
+      return true if quote_index.zero?
+      separator_size = @column_separator.size
+      return false if quote_index < separator_size
+      sample[quote_index - separator_size, separator_size] == @column_separator
+    end
+
+    # Returns the index after the closing quote.
+    def find_quoted_field_end(sample, offset)
+      loop do
+        quote_index = sample.index(@quote_character, offset)
+        return nil if quote_index.nil?
+        # "" is an escaped quote.
+        return quote_index + 1 if sample[quote_index + 1] != @quote_character
+        offset = quote_index + 2
+      end
     end
 
     def detect_row_separator(sample, cr, lf)
