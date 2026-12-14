@@ -4,6 +4,7 @@ require_relative "../helper"
 
 class TestCSVInterfaceWrite < Test::Unit::TestCase
   extend DifferentOFS
+  extend CSVHelper
 
   def setup
     super
@@ -25,7 +26,7 @@ class TestCSVInterfaceWrite < Test::Unit::TestCase
     CSV
   end
 
-  if respond_to?(:ractor)
+  if ractor_available?
     ractor
     def test_generate_default_in_ractor
       ractor = Ractor.new do
@@ -125,7 +126,7 @@ a,b,c
     CSV
   end
 
-  if respond_to?(:ractor)
+  if ractor_available?
     ractor
     def test_append_row_in_ractor
       ractor = Ractor.new(@output.path) do |path|
