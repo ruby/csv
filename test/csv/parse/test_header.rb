@@ -176,6 +176,12 @@ A,B,C
     assert_nil(csv[3])
   end
 
+  def test_return_headers_shift
+    csv = CSV.new("a,b\n", headers: %w[x y], return_headers: true)
+    assert_equal([[%w{x x}, %w{y y}], [%w{x a}, %w{y b}], nil],
+                 3.times.collect {csv.shift&.to_a})
+  end
+
   def test_converters
     # create test data where headers and fields look alike
     data = <<-CSV
