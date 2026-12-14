@@ -27,6 +27,13 @@ module TestCSVWriteForceQuotes
                                force_quotes: ["a", :c]))
   end
 
+  def test_field_name_symbol_header
+    assert_equal(%Q["1",2,"3"#{$INPUT_RECORD_SEPARATOR}],
+                 generate_line(["1", "2", "3"],
+                               headers: [:a, :b, :c],
+                               force_quotes: ["a", :c]))
+  end
+
   def test_field_name_without_headers
     force_quotes = ["a", "c"]
     error = assert_raise(ArgumentError) do
