@@ -862,7 +862,7 @@
 
 
           <div class="method-source-code" id="eof-3F-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv/parser.rb, line 447</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv/parser.rb, line 448</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">eof?</span>
   <span class="ruby-keyword">return</span> <span class="ruby-keyword">false</span> <span class="ruby-keyword">if</span> <span class="ruby-ivar">@scanner</span>.<span class="ruby-identifier">nil?</span>
   <span class="ruby-ivar">@scanner</span>.<span class="ruby-identifier">eos?</span>
@@ -1264,6 +1264,7 @@
     <span class="ruby-keyword">if</span> <span class="ruby-ivar">@unconverted_fields</span>
       <span class="ruby-identifier">headers</span> = <span class="ruby-identifier">add_unconverted_fields</span>(<span class="ruby-identifier">headers</span>, [])
     <span class="ruby-keyword">end</span>
+    <span class="ruby-ivar">@raw_headers</span> = <span class="ruby-keyword">nil</span>
     <span class="ruby-keyword">yield</span> <span class="ruby-identifier">headers</span>
   <span class="ruby-keyword">end</span>
 
@@ -1629,7 +1630,7 @@
 
 
           <div class="method-source-code" id="use_headers-3F-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv/parser.rb, line 452</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv/parser.rb, line 453</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">use_headers?</span>
   <span class="ruby-ivar">@use_headers</span>
 <span class="ruby-keyword">end</span></pre>
