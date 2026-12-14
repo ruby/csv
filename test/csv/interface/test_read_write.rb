@@ -95,6 +95,18 @@ bazX,3
                  CSV.instance(data, col_sep: ";").object_id)
   end
 
+  def test_instance_different_options
+    data = ""
+    assert_not_equal(CSV.instance(data, encoding: "UTF-8").object_id,
+                     CSV.instance(data, encoding: "ISO-8859-1").object_id)
+  end
+
+  def test_instance_subclass
+    data = ""
+    CSV.instance(data)
+    assert_equal(CSV::TSV, CSV::TSV.instance(data).class)
+  end
+
   def test_instance_append
     output = ""
     CSV.instance(output, col_sep: ";") << ["a", "b", "c"]
