@@ -4,6 +4,7 @@ require_relative "../helper"
 
 class TestCSVInterfaceRead < Test::Unit::TestCase
   extend DifferentOFS
+  extend CSVHelper
 
   def setup
     super
@@ -50,7 +51,7 @@ class TestCSVInterfaceRead < Test::Unit::TestCase
     assert_equal(@rows, rows)
   end
 
-  if respond_to?(:ractor)
+  if ractor_available?
     ractor
     def test_foreach_in_ractor
       ractor = Ractor.new(@input.path) do |path|
@@ -305,7 +306,7 @@ class TestCSVInterfaceRead < Test::Unit::TestCase
                  CSV.read(@input.path, col_sep: "\t", row_sep: "\r\n"))
   end
 
-  if respond_to?(:ractor)
+  if ractor_available?
     ractor
     def test_read_in_ractor
       ractor = Ractor.new(@input.path) do |path|

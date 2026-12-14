@@ -39,6 +39,15 @@ module CSVHelper
       end
     end
   end
+
+  def ractor_available?
+    return false unless respond_to?(:ractor)
+    # Ractor isn't scheduled on Windows with Ruby < 4.1. Tests that use
+    # Ractor hang on Windows with Ruby 4.0. Ruby 4.1 uses the same
+    # scheduler as POSIX on Windows: https://github.com/ruby/ruby/commit/90e729c9bc
+    return false if Gem.win_platform? and RUBY_VERSION.start_with?("4.0.")
+    true
+  end
 end
 
 class Ractor
