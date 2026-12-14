@@ -203,7 +203,6 @@ class CSV
     def field(header_or_index, minimum_index = 0)
       # locate the pair
       finder = (header_or_index.is_a?(Integer) || header_or_index.is_a?(Range)) ? :[] : :assoc
-      # Array#[] returns nil, not [], once the offset is past the end
       pair   = (@row[minimum_index..-1] || []).public_send(finder, header_or_index)
 
       # return the field if we have a pair
