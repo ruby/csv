@@ -1,0 +1,27 @@
+loop_count: 100
+contexts:
+  - gems:
+      csv: 3.3.0
+  - name: "master"
+    prelude: |
+      $LOAD_PATH.unshift(File.expand_path("lib"))
+      require "csv"
+prelude: |-
+  n_columns = Integer(ENV.fetch("N_COLUMNS", "5"), 10)
+  n_rows = Integer(ENV.fetch("N_ROWS", "100"), 10)
+  headers = n_columns.times.collect do |i|
+    "header#{i}"
+  end
+  fields = ["AAAAA"] * n_columns
+  row = CSV::Row.new(headers, fields)
+  table = CSV::Table.new([row] * n_rows)
+  large_table = CSV::Table.new([row] * n_rows * 10)
+benchmark:
+  "to_csv": |-
+    table.to_csv
+  "to_csv(encoding:)": |-
+    table.to_csv(encoding: "UTF-8")
+  "to_csv: 10x rows": |-
+    large_table.to_csv
+  "to_csv(encoding:): 10x rows": |-
+    large_table.to_csv(encoding: "UTF-8")

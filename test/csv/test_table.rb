@@ -373,6 +373,109 @@ A,B,C
     CSV
   end
 
+  def test_to_csv_encoding
+    rows = [
+      CSV::Row.new(["A"], ["あ".encode("Shift_JIS")]),
+      CSV::Row.new(["A"], ["い"]),
+    ]
+    table = CSV::Table.new(rows)
+    csv = table.to_csv(encoding: "UTF-8")
+    assert_equal(["A\nあ\nい\n", Encoding::UTF_8],
+                 [csv, csv.encoding])
+  end
+
+  def test_to_csv_ascii_only
+    table = CSV.parse("A,B\n1,2\n", headers: true)
+    csv = table.to_csv
+    assert_equal(["A,B\n1,2\n", Encoding::US_ASCII],
+                 [csv, csv.encoding])
+  end
+
+  def test_to_csv_empty_without_headers
+    table = CSV::Table.new([])
+    csv = table.to_csv(write_headers: false)
+    assert_equal(["", Encoding::US_ASCII],
+                 [csv, csv.encoding])
+  end
+
+  def test_to_csv_ascii_incompatible_encoding
+    rows = [
+      CSV::Row.new(["A".encode("UTF-16LE")], ["a".encode("UTF-16LE")]),
+      CSV::Row.new(["A".encode("UTF-16LE")], ["あ".encode("UTF-16LE")]),
+    ]
+    table = CSV::Table.new(rows)
+    csv = table.to_csv
+    assert_equal(["A\na\nあ\n".encode("UTF-16LE"), Encoding::UTF_16LE],
+                 [csv, csv.encoding])
+  end
+
+  def test_to_csv_non_ascii
+    rows = [
+      CSV::Row.new(["A"], ["a"]),
+      CSV::Row.new(["A"], ["あ".encode("Shift_JIS")]),
+    ]
+    table = CSV::Table.new(rows)
+    csv = table.to_csv
+    assert_equal(["A\na\nあ\n".encode("Shift_JIS"), Encoding::Shift_JIS],
+                 [csv, csv.encoding])
+  end
+
+  def test_to_csv_ascii_8bit
+    data = "A,B\n\xE3\x81\x82,1\n\xFF,2\n".b
+    table = CSV.parse(data, headers: true)
+    csv = table.to_csv
+    assert_equal([data, Encoding::ASCII_8BIT],
+                 [csv, csv.encoding])
+  end
+
+  def test_to_csv_ascii_8bit_with_encoding
+    data = "A,B\n\xE3\x81\x82,1\n\xFF,2\n".b
+    table = CSV.parse(data, headers: true)
+    csv = table.to_csv(encoding: "US-ASCII")
+    assert_equal([data, Encoding::US_ASCII],
+                 [csv.b, csv.encoding])
+  end
+
+  def test_to_csv_write_converters_encoding
+    table = CSV.parse("A\na\nb\n", headers: true)
+    converter = lambda {|field| field == "b" ? "い".encode("Shift_JIS") : field}
+    csv = table.to_csv(write_converters: converter)
+    assert_equal(["A\na\nい\n".encode("Shift_JIS"), Encoding::Shift_JIS],
+                 [csv, csv.encoding])
+  end
+
+  def test_to_csv_incompatible_encodings
+    rows = [
+      CSV::Row.new(["A"], ["あ"]),
+      CSV::Row.new(["A"], ["い".encode("Shift_JIS")]),
+    ]
+    table = CSV::Table.new(rows)
+    assert_raise(Encoding::CompatibilityError) do
+      table.to_csv
+    end
+  end
+
+  def test_to_csv_write_converters_incompatible_encodings
+    table = CSV.parse("A\na\nb\n", headers: true)
+    converters = {"a" => "あ".encode("Shift_JIS"), "b" => "い"}
+    converter = lambda {|field| converters.fetch(field, field)}
+    assert_raise(Encoding::CompatibilityError) do
+      table.to_csv(write_converters: converter)
+    end
+  end
+
+  def test_to_csv_write_converters_line
+    line_converter = lambda do |field, field_info|
+      "#{field}:#{field_info.line}"
+    end
+    assert_equal(<<-CSV, @header_table.to_csv(write_converters: line_converter))
+A:1,B:1,C:1
+1:2,2:2,3:2
+4:3,5:3,6:3
+7:4,8:4,9:4
+    CSV
+  end
+
   def test_append
     # verify that we can chain the call
     assert_equal(@table, @table << [10, 11, 12])
