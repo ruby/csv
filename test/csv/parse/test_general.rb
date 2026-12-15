@@ -405,6 +405,54 @@ line,5,jkl
     assert_equal([["a"]], CSV.parse("a\r\n"))
   end
 
+  def test_row_sep_auto_quoted_cr
+    assert_equal([["a\rb", "c"], ["d", "e"]],
+                 CSV.parse("\"a\rb\",c\nd,e\n"))
+  end
+
+  def test_row_sep_auto_quoted_cr_lf
+    assert_equal([["a\r\nb", "c"], ["d", "e"]],
+                 CSV.parse("\"a\r\nb\",c\nd,e\n"))
+  end
+
+  def test_row_sep_auto_quoted_escaped_quote
+    assert_equal([["a\"\rb", "c"], ["d", "e"]],
+                 CSV.parse("\"a\"\"\rb\",c\nd,e\n"))
+  end
+
+  def test_row_sep_auto_cr_before_quote
+    assert_equal([["a"], ["b"]], CSV.parse("a\r\"b\""))
+  end
+
+  def test_row_sep_auto_quoted_only
+    assert_equal($/, CSV.new("\"a\rb\",c").row_sep)
+  end
+
+  def test_row_sep_auto_quoted_cr_io
+    input = CSV::Parser::UnoptimizedStringIO.new("\"a\rb\",c\nd,e\n")
+    assert_equal([["a\rb", "c"], ["d", "e"]],
+                 CSV.new(input).read)
+  end
+
+  def test_row_sep_auto_io_second_sample
+    # The second sample starts with the closing quote.
+    field = "x" * 1023
+    input = CSV::Parser::UnoptimizedStringIO.new("\"#{field}\",a\r\n" +
+                                                 "b,\"c\rd\"\r\n")
+    assert_equal([[field, "a"], ["b", "c\rd"]],
+                 CSV.new(input).read)
+  end
+
+  def test_row_sep_auto_liberal_parsing_quote_in_unquoted_field
+    assert_equal([["a\"b", "c"], ["d\re", "f"]],
+                 CSV.parse("a\"b,c\n\"d\re\",f\n", liberal_parsing: true))
+  end
+
+  def test_row_sep_auto_unclosed_quote
+    assert_equal([["a", "b"], ["c", "d"]],
+                 CSV.parse("# x,\"y\r\na,b\r\nc,d\r\n", skip_lines: /\A#/))
+  end
+
   def test_seeked_string_io
     input_with_bom = StringIO.new("\ufeffあ,い,う\r\na,b,c\r\n")
     input_with_bom.read(3)
