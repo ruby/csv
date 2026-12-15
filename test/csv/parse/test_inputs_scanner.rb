@@ -62,6 +62,20 @@ class TestCSVParseInputsScanner < Test::Unit::TestCase
     assert_equal("\u{3000}a\n", scanner.scan_all(/[^,]+/))
   end
 
+  def test_each_line_keep_back_after_split_row_separator
+    input = CSV::Parser::UnoptimizedStringIO.new("a\r\nbcd\r\n")
+    scanner = CSV::Parser::InputsScanner.new([input],
+                                             Encoding::UTF_8,
+                                             "\r\n",
+                                             chunk_size: 2)
+    each_line = scanner.each_line("\r\n")
+    assert_equal("a\r\n", each_line.next)
+    scanner.keep_start
+    assert_equal("bcd\r\n", each_line.next)
+    scanner.keep_back
+    assert_equal("bcd\r\n", scanner.scan_all(/.+/m))
+  end
+
   def test_each_line_keep_over_chunks_fit_chunk_size
     input = CSV::Parser::UnoptimizedStringIO.new("\na")
     scanner = CSV::Parser::InputsScanner.new([input],
