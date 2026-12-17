@@ -546,6 +546,18 @@ B
     CSV
   end
 
+  def test_delete_column_nonexistent
+    @table.by_col!
+    assert_equal([[nil, nil, nil], [nil, nil, nil]],
+                 @table.delete(100, "Z"))
+    assert_equal(<<-CSV, @table.to_csv)
+A,B,C
+1,2,3
+4,5,6
+7,8,9
+    CSV
+  end
+
   def test_delete_row
     ################
     ### Row Mode ###

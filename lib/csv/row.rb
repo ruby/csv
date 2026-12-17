@@ -416,15 +416,15 @@ class CSV
     #
     # :call-seq:
     #   delete(index) -> [header, value] or nil
-    #   delete(header) -> [header, value] or empty_array
-    #   delete(header, offset) -> [header, value] or empty_array
+    #   delete(header) -> [header, value] or nil
+    #   delete(header, offset) -> [header, value] or nil
     #
     # Removes a specified field from +self+; returns the 2-element \Array
-    # <tt>[header, value]</tt> if the field exists.
+    # <tt>[header, value]</tt> if the field exists, or returns +nil+ if
+    # the field does not exist.
     #
     # If an \Integer argument +index+ is given,
-    # removes and returns the field at offset +index+,
-    # or returns +nil+ if the field does not exist:
+    # removes and returns the field at offset +index+:
     #   source = "Name,Name,Name\nFoo,Bar,Baz\n"
     #   table = CSV.parse(source, headers: true)
     #   row = table[0]
@@ -432,13 +432,12 @@ class CSV
     #   row.delete(50) # => nil
     #
     # Otherwise, if the single argument +header+ is given,
-    # removes and returns the first-found field with the given header,
-    # of returns a new empty \Array if the field does not exist:
+    # removes and returns the first-found field with the given header:
     #   source = "Name,Name,Name\nFoo,Bar,Baz\n"
     #   table = CSV.parse(source, headers: true)
     #   row = table[0]
     #   row.delete('Name') # => ["Name", "Foo"]
-    #   row.delete('NAME') # => []
+    #   row.delete('NAME') # => nil
     #
     # If argument +header+ and \Integer argument +offset+ are given,
     # removes and returns the first-found field with the given header
@@ -447,14 +446,17 @@ class CSV
     #   table = CSV.parse(source, headers: true)
     #   row = table[0]
     #   row.delete('Name', 1) # => ["Name", "Bar"]
-    #   row.delete('NAME', 1) # => []
+    #   row.delete('NAME', 1) # => nil
     def delete(header_or_index, minimum_index = 0)
-      if header_or_index.is_a? Integer                 # by index
+      if header_or_index.is_a? Integer  # by index
         @row.delete_at(header_or_index)
-      elsif i = index(header_or_index, minimum_index)  # by header
-        @row.delete_at(i)
-      else
-        [ ]
+      else                              # by header
+        i = index(header_or_index, minimum_index)
+        if i
+          @row.delete_at(i)
+        else
+          nil
+        end
       end
     end
 
