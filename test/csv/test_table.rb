@@ -373,6 +373,51 @@ A,B,C
     CSV
   end
 
+  def test_to_csv_headers_array
+    assert_equal(<<-CSV, @table.to_csv(headers: ["X", "Y", "Z"]))
+X,Y,Z
+1,2,3
+4,5,6
+7,8,9
+    CSV
+  end
+
+  def test_to_csv_headers_string
+    assert_equal(<<-CSV, @table.to_csv(headers: "X,Y,Z"))
+X,Y,Z
+1,2,3
+4,5,6
+7,8,9
+    CSV
+  end
+
+  def test_to_csv_headers_true
+    assert_equal(<<-CSV, @table.to_csv(headers: true))
+A,B,C
+1,2,3
+4,5,6
+7,8,9
+    CSV
+  end
+
+  def test_to_csv_header_converters
+    assert_equal(<<-CSV, @table.to_csv(header_converters: :downcase))
+a,b,c
+1,2,3
+4,5,6
+7,8,9
+    CSV
+  end
+
+  def test_to_csv_force_quotes_field_name
+    assert_equal(<<-CSV, @table.to_csv(force_quotes: ["B"]))
+A,"B",C
+1,"2",3
+4,"5",6
+7,"8",9
+    CSV
+  end
+
   def test_to_csv_encoding
     rows = [
       CSV::Row.new(["A"], ["あ".encode("Shift_JIS")]),
@@ -469,7 +514,7 @@ A,B,C
       "#{field}:#{field_info.line}"
     end
     assert_equal(<<-CSV, @header_table.to_csv(write_converters: line_converter))
-A:1,B:1,C:1
+A,B,C
 1:2,2:2,3:2
 4:3,5:3,6:3
 7:4,8:4,9:4

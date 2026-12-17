@@ -1004,19 +1004,39 @@ class CSV
     #
     # Limit rows if option +limit+ is given like +2+:
     #   table.to_csv(limit: 2) # => "Name,Value\nfoo,0\nbar,1\n"
+    #
+    # Uses the headers of the table unless option +headers+ is given
+    # as an \Array or a \String
+    # (see {Option +headers+}[../CSV.html#class-CSV-label-Option+headers]):
+    #   table.to_csv(headers: ["NAME", "VALUE"]) # => "NAME,VALUE\nfoo,0\nbar,1\nbaz,2\n"
+    #
+    # Field names can be used in option +force_quotes+
+    # (see {Option +force_quotes+}[../CSV.html#class-CSV-label-Option+force_quotes]):
+    #   table.to_csv(force_quotes: ["Name"]) # => "\"Name\",Value\n\"foo\",0\n\"bar\",1\n\"baz\",2\n"
     def to_csv(write_headers: true, limit: nil, **options)
-      lines = []
-      lines << headers if write_headers
+      headers = options[:headers]
+      case headers
+      when Array, String
+        # Use the given headers.
+      else
+        # Use our headers. headers: true is for parsing.
+        headers = self.headers
+      end
+      rows = []
       limit ||= @table.size
       limit = @table.size + 1 + limit if limit < 0
       limit = 0 if limit < 0
       @table.first(limit).each do |row|
-        lines << row.fields unless row.header_row?
+        rows << row.fields unless row.header_row?
       end
 
       encoding = options[:encoding]
       unless encoding
-        first_fields = lines.first || []
+        if write_headers
+          first_fields = headers.is_a?(String) ? [headers] : headers
+        else
+          first_fields = rows.first || []
+        end
         first_string = first_fields.find {|field| field.is_a?(String)}
         if first_string and !first_string.encoding.ascii_compatible?
           # Separators must be in the encoding for an ASCII
@@ -1034,8 +1054,9 @@ class CSV
       # current encoding of the output String without
       # StringIO#set_encoding.
       output.set_encoding(encoding)
+      options = options.merge(headers: headers, write_headers: write_headers)
       generator = CSV.new(output, **options)
-      lines.each do |fields|
+      rows.each do |fields|
         generator << fields
       end
       csv = output.string
