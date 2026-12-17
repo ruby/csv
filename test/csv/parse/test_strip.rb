@@ -51,6 +51,13 @@ class TestCSVParseStrip < Test::Unit::TestCase
                                 quote_char: nil))
   end
 
+  def test_no_quote_true
+    assert_equal(["a", "b", "c"],
+                 CSV.parse_line(%Q{  a  , \tb\t,c},
+                                strip: true,
+                                quote_char: nil))
+  end
+
   def test_do_not_strip_cr
     assert_equal([
                    ["a", "b "],
