@@ -540,7 +540,7 @@ also downcases headers and replaces spaces with underscores:
   CSV
   data = CSV.parse(source, headers: true, header_converters: :symbol)
   data.headers # => [:first_name, :department, :salary]
-  selected = data.select { _1 in first_name: /^J/ }
+  selected = data.select {_1 in first_name: /^J/}
   selected.map(&:fields)
   # => [["Jane", "Sales", "2000"], ["John", "Management", "5000"]]
 
@@ -548,7 +548,7 @@ Headers are strings by default. So a symbol key doesn't match:
 
   data = CSV.parse(source, headers: true)
   data.headers # => ["First Name", "Department", "Salary"]
-  data.select { _1 in first_name: /^J/ } # => []
+  data.select {_1 in first_name: /^J/} # => []
 
 To keep the original case, use a custom converter that calls +to_sym+:
 
@@ -559,7 +559,7 @@ To keep the original case, use a custom converter that calls +to_sym+:
 
 An array pattern matches the row's fields independently of header key types:
 
-  selected = data.select { _1 in [/^J/, _, _] }
+  selected = data.select {_1 in [/^J/, _, _]}
   selected.map(&:fields)
   # => [["Jane", "Sales", "2000"], ["John", "Management", "5000"]]
 
