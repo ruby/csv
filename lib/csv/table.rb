@@ -845,7 +845,10 @@ class CSV
           else
             @headers.delete(index_or_header)
           end
-          @table.map { |row| row.delete(index_or_header).last }
+          @table.map do |row|
+            _header, value = row.delete(index_or_header)
+            value
+          end
         end
       end
       if indexes_or_headers.size == 1

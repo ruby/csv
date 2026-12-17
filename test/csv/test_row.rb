@@ -222,6 +222,9 @@ class TestCSVRow < Test::Unit::TestCase
     # by header
     assert_equal(["C", 3], @row.delete("C"))
 
+    # nonexistent
+    assert_nil(@row.delete(100))
+    assert_nil(@row.delete("Z"))
   end
 
   def test_delete_if
