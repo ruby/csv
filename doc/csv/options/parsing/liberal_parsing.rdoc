@@ -11,7 +11,7 @@ For the next two examples:
   str = 'is,this "three, or four",fields'
 
 Without +liberal_parsing+:
-  # Raises CSV::MalformedCSVError (Illegal quoting in str 1.)
+  # Raises CSV::MalformedCSVError (Illegal quoting in line 1.)
   CSV.parse_line(str)
 
 With +liberal_parsing+:

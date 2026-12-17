@@ -241,7 +241,7 @@ you need not specify option +:col_sep+ for compliant data:
 
 For data with non-compliant column separators, use option +:col_sep+.
 This example source uses TAB (<tt>"\t"</tt>) as its column separator:
-  source = "foo,1\tbar,1\tbaz,2"
+  source = "foo\t1\nbar\t1\nbaz\t2\n"
   CSV.parse(source, col_sep: "\t") # => [["foo", "1"], ["bar", "1"], ["baz", "2"]]
 
 ==== Quote Character
