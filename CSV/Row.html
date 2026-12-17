@@ -1284,7 +1284,7 @@
 
 
           <div class="method-source-code" id="deconstruct-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv/row.rb, line 708</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv/row.rb, line 712</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">deconstruct</span>
   <span class="ruby-identifier">fields</span>
 <span class="ruby-keyword">end</span></pre>
@@ -1336,7 +1336,7 @@
 
 
           <div class="method-source-code" id="deconstruct_keys-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv/row.rb, line 693</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv/row.rb, line 697</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">deconstruct_keys</span>(<span class="ruby-identifier">keys</span>)
   <span class="ruby-keyword">if</span> <span class="ruby-identifier">keys</span>.<span class="ruby-identifier">nil?</span>
     <span class="ruby-identifier">to_h</span>
@@ -1351,7 +1351,7 @@
         <div class="method-description">
 
 
-          <p>Returns the new Hash suitable for pattern matching containing only the keys specified as an argument.</p>
+          <p>Returns the new Hash suitable for pattern matching containing only the keys specified as an argument. Hash pattern keys are symbols. The <code>:symbol</code> header converter downcases headers and replaces spaces with underscores: <code>&quot;First Name&quot;</code> becomes <code>:first_name</code>. To keep the original case, use <code>header_converters: -&gt;(header) {header.to_sym}</code> instead.</p>
 
 
         </div>
@@ -1567,7 +1567,7 @@
 
 
           <div class="method-source-code" id="dig-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv/row.rb, line 741</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv/row.rb, line 745</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">dig</span>(<span class="ruby-identifier">index_or_header</span>, <span class="ruby-operator">*</span><span class="ruby-identifier">indexes</span>)
   <span class="ruby-identifier">value</span> = <span class="ruby-identifier">field</span>(<span class="ruby-identifier">index_or_header</span>)
   <span class="ruby-keyword">if</span> <span class="ruby-identifier">value</span>.<span class="ruby-identifier">nil?</span>
@@ -2584,7 +2584,7 @@
 
 
           <div class="method-source-code" id="inspect-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv/row.rb, line 766</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv/row.rb, line 770</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">inspect</span>
   <span class="ruby-identifier">str</span> = [<span class="ruby-string">&quot;</span><span class="ruby-string">#&lt;</span><span class="ruby-string">&quot;</span>, <span class="ruby-keyword">self</span>.<span class="ruby-identifier">class</span>.<span class="ruby-identifier">to_s</span>]
   <span class="ruby-identifier">each</span> <span class="ruby-keyword">do</span> <span class="ruby-operator">|</span><span class="ruby-identifier">header</span>, <span class="ruby-identifier">field</span><span class="ruby-operator">|</span>
@@ -2785,7 +2785,7 @@
 
 
           <div class="method-source-code" id="to_csv-source">
-            <pre class="ruby"><span class="ruby-comment"># File lib/csv/row.rb, line 720</span>
+            <pre class="ruby"><span class="ruby-comment"># File lib/csv/row.rb, line 724</span>
 <span class="ruby-keyword">def</span> <span class="ruby-identifier">to_csv</span>(<span class="ruby-operator">**</span><span class="ruby-identifier">options</span>)
   <span class="ruby-identifier">fields</span>.<span class="ruby-identifier">to_csv</span>(<span class="ruby-operator">**</span><span class="ruby-identifier">options</span>)
 <span class="ruby-keyword">end</span></pre>
