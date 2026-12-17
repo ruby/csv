@@ -191,6 +191,12 @@ module TestCSVWriteGeneral
                                row_sep: "\r\n"))
   end
 
+  def test_row_sep_in_value
+    assert_equal(%Q["a|b",c|],
+                 generate_line(["a|b", "c"],
+                               row_sep: "|"))
+  end
+
   def test_force_quotes
     assert_equal(%Q["1","b","","already ""quoted"""#{$INPUT_RECORD_SEPARATOR}],
                  generate_line([1, "b", nil, %Q{already "quoted"}],
