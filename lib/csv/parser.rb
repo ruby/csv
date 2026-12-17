@@ -591,8 +591,14 @@ class CSV
         message += column_separator.inspect
         raise ArgumentError, message
       end
+      row_separator = @options[:row_separator]
       @row_separator =
-        resolve_row_separator(@options[:row_separator]).encode(@encoding)
+        resolve_row_separator(row_separator).encode(@encoding)
+      if @row_separator.empty?
+        message = ":row_sep must be 1 or more characters: "
+        message += row_separator.inspect
+        raise ArgumentError, message
+      end
 
       @escaped_column_separator = Regexp.escape(@column_separator)
       @escaped_first_column_separator = Regexp.escape(@column_separator[0])
