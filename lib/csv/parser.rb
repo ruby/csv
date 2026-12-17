@@ -664,11 +664,12 @@ class CSV
                                    "]+".encode(@encoding))
       end
       if @escaped_strip
-        @split_column_separator = Regexp.new(@escaped_strip +
-                                             "*".encode(@encoding) +
+        strip_pattern = "[".encode(@encoding) +
+                        @escaped_strip +
+                        "]*".encode(@encoding)
+        @split_column_separator = Regexp.new(strip_pattern +
                                              @escaped_column_separator +
-                                             @escaped_strip +
-                                             "*".encode(@encoding))
+                                             strip_pattern)
       else
         if @column_separator == " ".encode(@encoding)
           @split_column_separator = Regexp.new(@escaped_column_separator)
