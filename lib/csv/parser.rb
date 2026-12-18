@@ -117,7 +117,6 @@ class CSV
         # trace(__method__, :start, input)
         while true
           input.each_line(row_separator) do |line|
-            @scanner.pos += line.bytesize
             if buffer
               if n_row_separator_chars == 2 and
                 buffer.end_with?(row_separator[0]) and
@@ -136,10 +135,10 @@ class CSV
                 buffer = nil
               end
             end
+            position += line.bytesize + offset
+            @scanner.pos = position
+            offset = 0
             if line.end_with?(row_separator)
-              position += line.bytesize + offset
-              @scanner.pos = position
-              offset = 0
               yield(line)
             else
               buffer = line
