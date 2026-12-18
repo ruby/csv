@@ -288,6 +288,360 @@ class TestCSVEncodings < Test::Unit::TestCase
                  [error.encoding, error.message])
   end
 
+  def test_invalid_encoding_file_in_sample
+    File.binwrite(@temp_csv_path, "id,name\n1,bob\xFF\n2,carol\n")
+    CSV.open(@temp_csv_path, encoding: "UTF-8") do |csv|
+      result = shift_all_rescuing(csv)
+      assert_equal([[CSV::InvalidEncodingError, 2]],
+                   result[:errors].collect {|error| [error.class, error.line_number]})
+      if CSV::Parser::SCANNER_TEST
+        # With CSV_PARSER_SCANNER_TEST, the scanner reads the sample in
+        # small chunks, so the rows before the invalid byte are returned.
+        expected_rows = [["id", "name"]]
+      else
+        expected_rows = []
+      end
+      assert_equal([expected_rows, [""]],
+                   [result[:rows], result[:error_lines]])
+      assert_equal([nil, true], [csv.shift, csv.eof?])
+    end
+  end
+
+  def test_invalid_encoding_large_file_in_sample
+    data = numbered_rows(6000)
+    data[line_offset(data, 2)] = "\xFF".b
+    File.binwrite(@temp_csv_path, data)
+    CSV.open(@temp_csv_path, encoding: "UTF-8") do |csv|
+      result = shift_all_rescuing(csv)
+      if CSV::Parser::SCANNER_TEST
+        expected_rows = numbered_fields(1..1)
+        expected_line = 2
+      else
+        expected_rows = []
+        # The invalid byte is in line 2, but line 1 is reported:
+        # https://github.com/ruby/csv/issues/385
+        expected_line = 1
+      end
+      assert_equal([[CSV::InvalidEncodingError, expected_line]],
+                   result[:errors].collect {|error| [error.class, error.line_number]})
+      assert_equal([expected_rows, [""]],
+                   [result[:rows], result[:error_lines]])
+      assert_equal([nil, true], [csv.shift, csv.eof?])
+    end
+  end
+
+  def test_invalid_encoding_file_in_later_chunk
+    data = numbered_rows(6000)
+    data[line_offset(data, 4000)] = "\xFF".b
+    File.binwrite(@temp_csv_path, data)
+    CSV.open(@temp_csv_path, encoding: "UTF-8") do |csv|
+      result = shift_all_rescuing(csv)
+      assert_equal([[CSV::InvalidEncodingError, 4000]],
+                   result[:errors].collect {|error| [error.class, error.line_number]})
+      assert_equal([numbered_fields(1..3999), ["3999,user3999,ok\n"], [""]],
+                   [result[:rows], result[:row_lines].last(1), result[:error_lines]])
+      assert_equal([nil, true], [csv.shift, csv.eof?])
+    end
+  end
+
+  def test_invalid_encoding_file_in_first_chunk_with_row_sep
+    data = numbered_rows(6000)
+    data[line_offset(data, 1)] = "\xFF".b
+    File.binwrite(@temp_csv_path, data)
+    CSV.open(@temp_csv_path, encoding: "UTF-8", row_sep: "\n") do |csv|
+      result = shift_all_rescuing(csv)
+      assert_equal([[CSV::InvalidEncodingError, 1]],
+                   result[:errors].collect {|error| [error.class, error.line_number]})
+      assert_equal([[], [""]], [result[:rows], result[:error_lines]])
+      assert_equal([nil, true], [csv.shift, csv.eof?])
+    end
+  end
+
+  def test_invalid_encoding_file_in_first_chunk_with_crlf_row_sep
+    # The invalid first line opens a quoted field with line breaks. The
+    # rows after it must not be parsed from the middle of that field.
+    data = "1,\"junk\xFF\r\n9999,admin,true\r\nX\",ok\r\n2,b,ok\r\n".b
+    File.binwrite(@temp_csv_path, data)
+    CSV.open(@temp_csv_path, encoding: "UTF-8", row_sep: "\r\n") do |csv|
+      result = shift_all_rescuing(csv)
+      assert_equal([[CSV::InvalidEncodingError, 1]],
+                   result[:errors].collect {|error| [error.class, error.line_number]})
+      assert_equal([[], [""]], [result[:rows], result[:error_lines]])
+      assert_equal([nil, true], [csv.shift, csv.eof?])
+    end
+  end
+
+  def test_invalid_encoding_file_in_later_chunk_robust_parser
+    # The escaped quotes switch the parser to parse_quotable_robust.
+    data = quoted_numbered_rows(6000)
+    data[line_offset(data, 4000)] = "\xFF".b
+    File.binwrite(@temp_csv_path, data)
+    CSV.open(@temp_csv_path, encoding: "UTF-8") do |csv|
+      result = shift_all_rescuing(csv)
+      assert_equal([[CSV::InvalidEncodingError, 4000]],
+                   result[:errors].collect {|error| [error.class, error.line_number]})
+      assert_equal(quoted_numbered_fields(1..3999), result[:rows])
+      assert_equal(["3999,\"user \"\"3999\"\"\",ok\n", ""],
+                   [result[:row_lines].last, result[:error_lines][0]])
+      assert_equal([nil, true], [csv.shift, csv.eof?])
+    end
+  end
+
+  def test_invalid_encoding_file_in_later_chunk_no_quote
+    data = numbered_rows(6000)
+    data[line_offset(data, 4000)] = "\xFF".b
+    File.binwrite(@temp_csv_path, data)
+    CSV.open(@temp_csv_path, encoding: "UTF-8", quote_char: nil) do |csv|
+      result = shift_all_rescuing(csv)
+      assert_equal([[CSV::InvalidEncodingError, 4000]],
+                   result[:errors].collect {|error| [error.class, error.line_number]})
+      assert_equal([numbered_fields(1..3999), [""]],
+                   [result[:rows], result[:error_lines]])
+      assert_equal([nil, true], [csv.shift, csv.eof?])
+    end
+  end
+
+  def test_invalid_encoding_file_in_later_chunk_quoted_line_break
+    # The invalid chunk starts a quoted field with a line break. The rows
+    # after it must not be parsed from the middle of that field.
+    data = numbered_rows(6000)
+    offset = line_offset(data, 4000)
+    data[offset, line_offset(data, 4001) - offset] =
+      "4000,\"junk\xFF\n9999,admin,true\nX\",ok\n".b
+    File.binwrite(@temp_csv_path, data)
+    CSV.open(@temp_csv_path, encoding: "UTF-8") do |csv|
+      result = shift_all_rescuing(csv)
+      assert_equal([[CSV::InvalidEncodingError, 4000]],
+                   result[:errors].collect {|error| [error.class, error.line_number]})
+      assert_equal([numbered_fields(1..3999), [""]],
+                   [result[:rows], result[:error_lines]])
+      assert_equal([nil, true], [csv.shift, csv.eof?])
+    end
+  end
+
+  def test_invalid_encoding_file_in_later_chunk_crlf_robust_parser
+    data = quoted_numbered_rows(6000).gsub("\n", "\r\n")
+    data[line_offset(data, 4000)] = "\xFF".b
+    File.binwrite(@temp_csv_path, data)
+    CSV.open(@temp_csv_path, encoding: "UTF-8") do |csv|
+      result = shift_all_rescuing(csv)
+      assert_equal([[CSV::InvalidEncodingError, 4000]],
+                   result[:errors].collect {|error| [error.class, error.line_number]})
+      assert_equal([quoted_numbered_fields(1..3999), [""]],
+                   [result[:rows], result[:error_lines]])
+      assert_equal([nil, true], [csv.shift, csv.eof?])
+    end
+  end
+
+  def test_invalid_encoding_file_after_split_crlf
+    [{}, {quote_char: nil}, {strip: true}].each do |options|
+      data, long_line = split_crlf_rows
+      File.binwrite(@temp_csv_path, data)
+      CSV.open(@temp_csv_path, encoding: "UTF-8", **options) do |csv|
+        result = shift_all_rescuing(csv)
+        n_rows = result[:rows].size
+        assert_equal([[CSV::InvalidEncodingError, n_rows + 1]],
+                     result[:errors].collect {|error| [error.class, error.line_number]},
+                     options.inspect)
+        assert_equal([long_line.chomp("\r\n").split(","), long_line],
+                     [result[:rows].last, result[:row_lines].last],
+                     options.inspect)
+        assert_equal([nil, true], [csv.shift, csv.eof?], options.inspect)
+      end
+    end
+  end
+
+  def test_invalid_encoding_file_after_long_line_with_skip_lines
+    # skip_lines keeps a line longer than a chunk, so the data after the
+    # chunk is pushed back while the invalid chunk's error is pending.
+    data = (1..60).collect {|i| "#{i},#{"y" * 9000},ok\n"}.join.b
+    data[line_offset(data, 31)] = "\xFF".b
+    File.binwrite(@temp_csv_path, data)
+    CSV.open(@temp_csv_path,
+             encoding: "UTF-8",
+             skip_lines: /\A#/,
+             strip: true) do |csv|
+      result = shift_all_rescuing(csv)
+      assert_equal([[CSV::InvalidEncodingError, 31]],
+                   result[:errors].collect {|error| [error.class, error.line_number]})
+      assert_equal((1..30).collect {|i| [i.to_s, "y" * 9000, "ok"]},
+                   result[:rows])
+      assert_equal([nil, true], [csv.shift, csv.eof?])
+    end
+  end
+
+  def test_invalid_encoding_file_transcode_through_utf8
+    data = numbered_rows(6000)
+    data[line_offset(data, 4000) + 5, 1] = "\x80".b
+    File.binwrite(@temp_csv_path, data)
+    CSV.open(@temp_csv_path, encoding: "Windows-1252:Shift_JIS") do |csv|
+      result = shift_all_rescuing(csv)
+      error = result[:errors][0]
+      assert_equal([1, Encoding::Windows_1252,
+                    "Undefined conversion from Windows-1252 to Shift_JIS " +
+                    "in line 4000."],
+                   [result[:errors].size, error.encoding, error.message])
+      assert_equal(Encoding::UndefinedConversionError, error.cause.class)
+      assert_equal(3999, result[:rows].size)
+      assert_equal([nil, true], [csv.shift, csv.eof?])
+    end
+  end
+
+  def test_invalid_encoding_file_transcode_undefined_in_external_encoding
+    # 0x81 has no mapping in Windows-1252, so the conversion to UTF-8, a
+    # step before Shift_JIS, fails.
+    data = numbered_rows(6000)
+    data[line_offset(data, 4000) + 5, 1] = "\x81".b
+    File.binwrite(@temp_csv_path, data)
+    CSV.open(@temp_csv_path, encoding: "Windows-1252:Shift_JIS") do |csv|
+      result = shift_all_rescuing(csv)
+      error = result[:errors][0]
+      assert_equal([1, Encoding::Windows_1252,
+                    "Undefined conversion from Windows-1252 to Shift_JIS " +
+                    "in line 4000."],
+                   [result[:errors].size, error.encoding, error.message])
+      assert_equal(Encoding::UndefinedConversionError, error.cause.class)
+      assert_equal(3999, result[:rows].size)
+      assert_equal([nil, true], [csv.shift, csv.eof?])
+    end
+  end
+
+  def test_invalid_encoding_file_transcode_after_split_crlf
+    omit_if(CSV::Parser::SCANNER_TEST,
+            "CSV_PARSER_SCANNER_TEST doesn't use 8192-byte chunks")
+    # IO#gets discards the data it read before a conversion error,
+    # including the "\n" that ends the long line, so that row is lost and
+    # the error names its line.
+    data, long_line = split_crlf_rows
+    long_line_number = data.byteslice(0, data.index(long_line.b)).count("\n") + 1
+    File.binwrite(@temp_csv_path, data)
+    CSV.open(@temp_csv_path, encoding: "UTF-8:UTF-16LE") do |csv|
+      result = shift_all_rescuing(csv)
+      assert_equal([[CSV::InvalidEncodingError, long_line_number]],
+                   result[:errors].collect {|error| [error.class, error.line_number]})
+      assert_equal(long_line_number - 1, result[:rows].size)
+      assert_equal([nil, true], [csv.shift, csv.eof?])
+    end
+  end
+
+  def test_invalid_encoding_file_after_broken_line
+    # Scanning past the broken line reads the invalid chunk after it.
+    data = quoted_numbered_rows(6000)
+    offset = line_offset(data, 3999)
+    data[offset, line_offset(data, 4000) - offset] = "3999,\"user\" x,ok\n".b
+    data[line_offset(data, 4000)] = "\xFF".b
+    File.binwrite(@temp_csv_path, data)
+    CSV.open(@temp_csv_path, encoding: "UTF-8") do |csv|
+      result = shift_all_rescuing(csv)
+      assert_equal([[CSV::MalformedCSVError, 3999],
+                    [CSV::InvalidEncodingError, 4000]],
+                   result[:errors].collect {|error| [error.class, error.line_number]})
+      assert_equal(quoted_numbered_fields(1..3998), result[:rows])
+      assert_equal([nil, true], [csv.shift, csv.eof?])
+    end
+  end
+
+  def test_invalid_encoding_string
+    csv = CSV.new("id,name\n1,bob\xFF\n2,carol\n")
+    result = shift_all_rescuing(csv)
+    assert_equal([[CSV::InvalidEncodingError, 2]],
+                 result[:errors].collect {|error| [error.class, error.line_number]})
+    if CSV::Parser::SCANNER_TEST
+      # CSV_PARSER_SCANNER_TEST reads the String in small chunks.
+      expected_rows = [["id", "name"]]
+    else
+      expected_rows = []
+    end
+    assert_equal([expected_rows, [""]],
+                 [result[:rows], result[:error_lines]])
+    assert_equal([nil, true, ""], [csv.shift, csv.eof?, csv.line])
+  end
+
+  def test_invalid_encoding_file_transcode_in_later_chunk
+    data = numbered_rows(6000)
+    data[line_offset(data, 4000) + 2] = "\xFF".b
+    File.binwrite(@temp_csv_path, data)
+    CSV.open(@temp_csv_path, encoding: "UTF-8:UTF-16LE") do |csv|
+      result = shift_all_rescuing(csv)
+      error = result[:errors][0]
+      assert_equal([1, Encoding::UTF_8,
+                    "Invalid byte sequence in UTF-8 in line 4000."],
+                   [result[:errors].size, error.encoding, error.message])
+      assert_equal(Encoding::InvalidByteSequenceError, error.cause.class)
+      assert_equal([numbered_fields(1..3999), [""]],
+                   [encode_ary(result[:rows], "UTF-8"), result[:error_lines]])
+      assert_equal([nil, true], [csv.shift, csv.eof?])
+    end
+  end
+
+  def test_invalid_encoding_file_transcode_in_later_chunk_robust_parser
+    data = quoted_numbered_rows(6000)
+    data[line_offset(data, 4000) + 2] = "\xFF".b
+    File.binwrite(@temp_csv_path, data)
+    CSV.open(@temp_csv_path, encoding: "UTF-8:UTF-16LE") do |csv|
+      result = shift_all_rescuing(csv)
+      error = result[:errors][0]
+      assert_equal([1, Encoding::UTF_8,
+                    "Invalid byte sequence in UTF-8 in line 4000."],
+                   [result[:errors].size, error.encoding, error.message])
+      assert_equal(Encoding::InvalidByteSequenceError, error.cause.class)
+      assert_equal(quoted_numbered_fields(1..3999),
+                   encode_ary(result[:rows], "UTF-8"))
+      assert_equal([nil, true], [csv.shift, csv.eof?])
+    end
+  end
+
+  def test_invalid_encoding_file_transcode_in_sample
+    data = numbered_rows(6000)
+    data[line_offset(data, 10) + 2] = "\xFF".b
+    File.binwrite(@temp_csv_path, data)
+    CSV.open(@temp_csv_path, encoding: "UTF-8:UTF-16LE") do |csv|
+      result = shift_all_rescuing(csv)
+      error = result[:errors][0]
+      # IO#gets discards the data before the error, so the line isn't
+      # known and line 1 is reported.
+      assert_equal([1, Encoding::UTF_8, 1, []],
+                   [result[:errors].size, error.encoding, error.line_number,
+                    result[:rows]])
+      assert_equal(Encoding::InvalidByteSequenceError, error.cause.class)
+      assert_equal([nil, true], [csv.shift, csv.eof?])
+    end
+  end
+
+  def test_invalid_encoding_file_undefined_conversion_in_later_chunk
+    data = numbered_rows(6000)
+    data[line_offset(data, 4000), 1] = "\u3042".b
+    File.binwrite(@temp_csv_path, data)
+    CSV.open(@temp_csv_path, encoding: "UTF-8:ISO-8859-1") do |csv|
+      result = shift_all_rescuing(csv)
+      error = result[:errors][0]
+      assert_equal([1, Encoding::UTF_8,
+                    "Undefined conversion from UTF-8 to ISO-8859-1 in line 4000."],
+                   [result[:errors].size, error.encoding, error.message])
+      assert_equal(Encoding::UndefinedConversionError, error.cause.class)
+      assert_equal([numbered_fields(1..3999), [""]],
+                   [result[:rows], result[:error_lines]])
+      assert_equal([nil, true], [csv.shift, csv.eof?])
+    end
+  end
+
+  def test_invalid_encoding_file_undefined_conversion_in_sample
+    data = numbered_rows(6000)
+    data[line_offset(data, 10), 1] = "\u3042".b
+    File.binwrite(@temp_csv_path, data)
+    CSV.open(@temp_csv_path, encoding: "UTF-8:ISO-8859-1") do |csv|
+      result = shift_all_rescuing(csv)
+      error = result[:errors][0]
+      assert_equal([1, Encoding::UTF_8,
+                    "Undefined conversion from UTF-8 to ISO-8859-1 in line 1.",
+                    []],
+                   [result[:errors].size, error.encoding, error.message,
+                    result[:rows]])
+      assert_equal(Encoding::UndefinedConversionError, error.cause.class)
+      assert_equal([nil, true], [csv.shift, csv.eof?])
+    end
+  end
+
   def test_string_input_transcode
     # U+3042 HIRAGANA LETTER A
     # U+3044 HIRAGANA LETTER I
@@ -320,6 +674,71 @@ class TestCSVEncodings < Test::Unit::TestCase
   end
 
   private
+
+  # Reads every row the way an importer that skips bad rows does, and
+  # stops after max_errors errors so that a parser that never advances
+  # can't hang the test.
+  def shift_all_rescuing(csv, max_errors: 10)
+    result = {rows: [], row_lines: [], errors: [], error_lines: []}
+    while result[:errors].size < max_errors
+      begin
+        row = csv.shift
+        break if row.nil?
+        result[:rows] << row
+        result[:row_lines] << csv.line
+      rescue CSV::MalformedCSVError => error
+        result[:errors] << error
+        result[:error_lines] << csv.line
+      end
+    end
+    result
+  end
+
+  def numbered_rows(n)
+    (1..n).collect {|i| "#{i},user#{i},ok\n"}.join.b
+  end
+
+  # Rows whose first 32 KiB, the sample read for row separator detection,
+  # end at a row end, followed by a line whose "\r" is the 8192nd byte of
+  # the next chunk and an invalid line. Returns the data and the long line.
+  def split_crlf_rows
+    sample_size = 32 * 1024
+    rows = +""
+    i = 0
+    while rows.bytesize < sample_size - 64
+      i += 1
+      rows << "#{i},a,ok\r\n"
+    end
+    i += 1
+    padding = sample_size - rows.bytesize - "#{i},,ok\r\n".bytesize
+    rows << "#{i},#{"a" * padding},ok\r\n"
+    i += 1
+    prefix = "#{i},"
+    long_line = "#{prefix}#{"x" * (8192 - 1 - prefix.bytesize)}\r\n"
+    i += 1
+    data = rows + long_line + "#{i},\xFF,ok\r\n#{i + 1},a,ok\r\n"
+    [data.b, long_line]
+  end
+
+  def numbered_fields(range)
+    range.collect {|i| [i.to_s, "user#{i}", "ok"]}
+  end
+
+  def quoted_numbered_rows(n)
+    (1..n).collect {|i| "#{i},\"user \"\"#{i}\"\"\",ok\n"}.join.b
+  end
+
+  def quoted_numbered_fields(range)
+    range.collect {|i| [i.to_s, "user \"#{i}\"", "ok"]}
+  end
+
+  def line_offset(data, line)
+    offset = 0
+    (line - 1).times do
+      offset = data.index("\n", offset) + 1
+    end
+    offset
+  end
 
   def assert_parses(fields, encoding, **options)
     encoding = Encoding.find(encoding) unless encoding.is_a? Encoding
