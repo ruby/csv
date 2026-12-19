@@ -26,4 +26,11 @@ class TestCSVParseRowSeparator < Test::Unit::TestCase
     assert_equal([["\"", "c<d"], ["\"", "c>d"]],
                  CSV.parse(%Q{"""",c<d<>"""",c>d<>}, row_sep: "<>"))
   end
+
+  def test_multiple_characters_consecutive_in_unquoted_value
+    with_chunk_size("1") do
+      assert_equal([["a||b", "\""], ["c", "d||"]],
+                   CSV.parse(%Q{a||b,""""|\nc,d|||\n}, row_sep: "|\n"))
+    end
+  end
 end

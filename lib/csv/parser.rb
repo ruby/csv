@@ -695,9 +695,11 @@ class CSV
         separator_characters << @column_separator[0]
       end
       if @row_separator.size > 1
-        separator_characters.concat(@row_separator.each_char.to_a)
+        separator_characters.concat(@row_separator.chars)
       end
-      separator_characters -= [@cr, @lf, @quote_character]
+      separator_characters.delete(@cr)
+      separator_characters.delete(@lf)
+      separator_characters.delete(@quote_character)
       separator_characters.uniq!
       if separator_characters.empty?
         @unquoted_separator_character = nil

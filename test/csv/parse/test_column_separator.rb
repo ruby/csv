@@ -42,4 +42,9 @@ class TestCSVParseColumnSeparator < Test::Unit::TestCase
     assert_equal([["\"", ":a"]],
                  CSV.parse(%Q{"""":::a\n}, col_sep: "::"))
   end
+
+  def test_multiple_characters_first_character_before_separator
+    assert_equal([["a<", "b<<", "\""]],
+                 CSV.parse(%Q{a<<=>b<<<=>""""\n}, col_sep: "<=>"))
+  end
 end
