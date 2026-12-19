@@ -546,6 +546,7 @@ class CSV
       @strip = @options[:strip]
       @escaped_strip = nil
       @strip_value = nil
+      @lstrip_value = nil
       @rstrip_value = nil
       if @strip.is_a?(String)
         case @strip.length
@@ -563,6 +564,10 @@ class CSV
                                     "+".encode(@encoding))
           @rstrip_value = Regexp.new(@escaped_strip +
                                      "+\\z".encode(@encoding))
+        else
+          @lstrip_value = Regexp.new("\\A".encode(@encoding) +
+                                     @escaped_strip +
+                                     "+".encode(@encoding))
         end
       elsif @strip
         strip_values = " \t\f\v"
@@ -1294,9 +1299,7 @@ class CSV
 
       case @strip
       when String
-        while value.delete_prefix!(@strip)
-          # do nothing
-        end
+        value.sub!(@lstrip_value, "")
         while value.delete_suffix!(@strip)
           # do nothing
         end
