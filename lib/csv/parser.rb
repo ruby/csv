@@ -559,15 +559,14 @@ class CSV
         end
         @strip = @strip.encode(@encoding)
         @escaped_strip = Regexp.escape(@strip)
+        @lstrip_value = Regexp.new("\\A".encode(@encoding) +
+                                   @escaped_strip +
+                                   "+".encode(@encoding))
         if @quote_character
           @strip_value = Regexp.new(@escaped_strip +
                                     "+".encode(@encoding))
           @rstrip_value = Regexp.new(@escaped_strip +
                                      "+\\z".encode(@encoding))
-        else
-          @lstrip_value = Regexp.new("\\A".encode(@encoding) +
-                                     @escaped_strip +
-                                     "+".encode(@encoding))
         end
       elsif @strip
         strip_values = " \t\f\v"
