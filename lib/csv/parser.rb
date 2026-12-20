@@ -32,7 +32,18 @@ class CSV
     end
 
     # Raised when encoding is invalid.
+    #
+    # InputsScanner also puts this in its inputs as a marker for a
+    # skipped invalid line.
     class InvalidEncoding < StandardError
+      # The EncodingError raised by IO#gets with an encoding
+      # conversion. This is nil for an invalid byte sequence in the
+      # read data.
+      attr_reader :encoding_error
+      def initialize(encoding_error=nil)
+        @encoding_error = encoding_error
+        super()
+      end
     end
 
     # Raised when unexpected case is happen.
@@ -325,7 +336,7 @@ class CSV
         adjust_last_keep
 
         input = @inputs.first
-        if input == :invalid_line
+        if input.is_a?(InvalidEncoding)
           use_empty_chunk
           return true
         end
@@ -344,7 +355,15 @@ class CSV
           input = @inputs[0] = UnoptimizedStringIO.new(string)
         end
 
-        chunk = input.gets(@row_separator, @chunk_size)
+        begin
+          chunk = input.gets(@row_separator, @chunk_size)
+        rescue EncodingError => error
+          # trace(__method__, :encoding_error, error)
+          # IO#gets with an encoding conversion drops the data before
+          # the invalid data.
+          skip_invalid_line("", error)
+          return true
+        end
         if chunk
           if chunk.valid_encoding?
             # trace(__method__, :chunk, chunk)
@@ -357,9 +376,7 @@ class CSV
             # trace(__method__, :invalid_chunk, chunk)
             n_bytes = row_separator_rest_bytesize(@scanner&.string, chunk)
             if n_bytes.zero?
-              skip_line(chunk)
-              @inputs.unshift(:invalid_line)
-              use_empty_chunk
+              skip_invalid_line(chunk)
             else
               # The chunk starts with the rest of the row separator
               # split by the previous chunk. Use it to finish the
@@ -388,14 +405,14 @@ class CSV
       #
       # This reports an invalid line.
       def read_needed_chunk
-        if @inputs.first == :invalid_line
-          @inputs.shift
+        if @inputs.first.is_a?(InvalidEncoding)
+          invalid_encoding = @inputs.shift
           @last_scanner = @inputs.empty?
           @keeps.clear
           # Read the next chunk before the error. The parser restarts
           # with it when the application continues.
           read_chunk
-          raise InvalidEncoding
+          raise invalid_encoding
         end
         read_chunk
       end
@@ -404,6 +421,14 @@ class CSV
       def use_empty_chunk
         @scanner = StringScanner.new("".encode(@encoding))
         @need_chunk = true
+      end
+
+      # Skips the invalid line that has the given chunk. The invalid
+      # line is reported when the parser needs more data.
+      def skip_invalid_line(chunk, encoding_error=nil)
+        skip_line(chunk)
+        @inputs.unshift(InvalidEncoding.new(encoding_error))
+        use_empty_chunk
       end
 
       # Returns the number of bytes at the start of the given chunk
@@ -427,7 +452,14 @@ class CSV
         until chunk.b.end_with?(@row_separator.b)
           input = @inputs.first
           return if input.nil?
-          next_chunk = input.gets(@row_separator, @chunk_size)
+          begin
+            next_chunk = input.gets(@row_separator, @chunk_size)
+          rescue EncodingError
+            # IO#gets with an encoding conversion drops the data before
+            # the invalid data.
+            chunk = ""
+            next
+          end
           if next_chunk.nil?
             @inputs.shift
             next
@@ -525,10 +557,10 @@ class CSV
       begin
         @scanner ||= build_scanner
         __send__(@parse_method, &block)
-      rescue InvalidEncoding
+      rescue InvalidEncoding => error
         # The scanner already skipped the invalid line.
         @lineno += 1
-        raise InvalidEncodingError.new(@encoding, @lineno)
+        raise build_invalid_encoding_error(error.encoding_error)
       rescue UnexpectedError => error
         if @scanner
           ignore_broken_line
@@ -1433,6 +1465,20 @@ class CSV
         value.strip!
       end
       value
+    end
+
+    def build_invalid_encoding_error(encoding_error)
+      case encoding_error
+      when Encoding::InvalidByteSequenceError
+        InvalidEncodingError.new(encoding_error.source_encoding, @lineno)
+      when Encoding::UndefinedConversionError
+        message = "Undefined conversion of #{encoding_error.message}"
+        InvalidEncodingError.new(encoding_error.destination_encoding,
+                                 @lineno,
+                                 message: message)
+      else
+        InvalidEncodingError.new(@encoding, @lineno)
+      end
     end
 
     def ignore_broken_line
