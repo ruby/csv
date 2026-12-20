@@ -160,4 +160,52 @@ class TestCSVParseSkipLines < Test::Unit::TestCase
                        row_sep: "\r\n",
                        skip_lines: /not matched/))
   end
+
+  def assert_parse_both(expected, data, **options)
+    # CSV.parse with a String uses CSV::Parser::Scanner.
+    assert_equal([expected, expected],
+                 [CSV.parse(data, **options), parse(data, **options)])
+  end
+
+  def test_multi_char_row_separator_with_lf_strip
+    assert_parse_both([["a"], ["b"]],
+                      "a|\n#c|\nb|\n",
+                      row_sep: "|\n",
+                      skip_lines: /\A#/,
+                      strip: true)
+  end
+
+  def test_multi_char_row_separator_with_lf_liberal_parsing_string
+    assert_parse_both([["a"]],
+                      "#c|\na|\n",
+                      row_sep: "|\n",
+                      skip_lines: "#",
+                      liberal_parsing: true)
+  end
+
+  def test_multi_char_row_separator_with_lf_skipped_line_with_lf
+    assert_parse_both([["a"], ["b"]],
+                      "a|\n#c\nd|\nb|\n",
+                      row_sep: "|\n",
+                      skip_lines: /\A#/,
+                      strip: true)
+  end
+
+  def test_multi_char_row_separator_without_lf_strip
+    assert_parse_both([["a"], ["b"]],
+                      "a||#c||b||",
+                      row_sep: "||",
+                      skip_lines: /\A#/,
+                      strip: true)
+  end
+
+  def test_multi_char_row_separator_with_lf_long_line
+    # The line is split by the boundary of 8 KiB chunks.
+    line = "b" * 8192 + "\rbbb"
+    assert_parse_both([[line]],
+                      line,
+                      row_sep: "|\n",
+                      skip_lines: /\A#/,
+                      strip: true)
+  end
 end

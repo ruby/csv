@@ -780,6 +780,12 @@ class CSV
       else
         @row_ends = nil
       end
+      escaped_row_separator_head = Regexp.escape(@row_separator[0])
+      @row_separator_head = Regexp.new(escaped_row_separator_head)
+      @not_row_separator_head =
+        Regexp.new("[^".encode(@encoding) +
+                   escaped_row_separator_head +
+                   "]+".encode(@encoding))
 
       @cr = "\r".encode(@encoding)
       @lf = "\n".encode(@encoding)
@@ -1211,8 +1217,7 @@ class CSV
 
       until @scanner.eos?
         @scanner.keep_start
-        line = @scanner.scan_all(@not_line_end) || "".encode(@encoding)
-        line << @row_separator if parse_row_end
+        line = scan_line
         if skip_line?(line)
           @lineno += 1
           @scanner.keep_drop
@@ -1221,6 +1226,25 @@ class CSV
           return
         end
       end
+    end
+
+    # Scans a line terminated by the row separator. The row separator
+    # may contain "\r" or "\n" and a line may contain "\r" or "\n"
+    # that isn't the row separator.
+    def scan_line
+      line = "".encode(@encoding)
+      while true
+        value = @scanner.scan_all(@not_row_separator_head)
+        line << value if value
+        if parse_row_end
+          line << @row_separator
+          break
+        end
+        head = @scanner.scan(@row_separator_head)
+        break if head.nil?
+        line << head
+      end
+      line
     end
 
     def skip_line?(line)
