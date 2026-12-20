@@ -560,6 +560,7 @@ class CSV
       rescue InvalidEncoding => error
         # The scanner already skipped the invalid line.
         @lineno += 1
+        @last_line = String.new(encoding: @encoding)
         raise build_invalid_encoding_error(error.encoding_error)
       rescue UnexpectedError => error
         if @scanner
