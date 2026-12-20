@@ -2795,6 +2795,29 @@ class CSV
   #   csv.close
   #   # Raises IOError (not opened for reading)
   #   csv.shift
+  #
+  # Raises CSV::InvalidEncodingError if a line has an invalid byte
+  # sequence or the source IO can't convert a line to its internal
+  # encoding. The line is skipped. So you can continue to read the next
+  # line:
+  #   string = "foo,0\n\xFF,1\nbaz,2\n"
+  #   csv = CSV.new(string)
+  #   csv.shift # => ["foo", "0"]
+  #   # Raises CSV::InvalidEncodingError (Invalid byte sequence in UTF-8 in line 2.)
+  #   csv.shift
+  #   csv.shift # => ["baz", "2"]
+  #
+  # The parser skips only the invalid line even if the line is in a
+  # quoted field that spans lines. In that case, the row that has the
+  # field is also skipped and the rest of the field is parsed as the
+  # next row. It may raise CSV::MalformedCSVError or return a wrong row:
+  #   string = "foo,\"0\n\xFF\n1\"\nbaz,2\n"
+  #   csv = CSV.new(string)
+  #   # Raises CSV::InvalidEncodingError (Invalid byte sequence in UTF-8 in line 1.)
+  #   csv.shift
+  #   # Raises CSV::MalformedCSVError (Illegal quoting in line 2.)
+  #   csv.shift
+  #   csv.shift # => ["baz", "2"]
   def shift
     parser.parse do |row|
       return row
