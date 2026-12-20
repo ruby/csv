@@ -288,6 +288,57 @@ class TestCSVEncodings < Test::Unit::TestCase
                  [error.encoding, error.message])
   end
 
+  def test_invalid_encoding_continue
+    csv = CSV.new("a,b\n\xFF,1\nc,d\n".force_encoding("UTF-8"))
+    assert_equal(["a", "b"], csv.shift)
+    error = assert_raise(CSV::InvalidEncodingError) do
+      csv.shift
+    end
+    assert_equal("Invalid byte sequence in UTF-8 in line 2.",
+                 error.message)
+    assert_equal([["c", "d"], true, nil],
+                 [csv.shift, csv.eof?, csv.shift])
+  end
+
+  def test_invalid_encoding_continue_last_line
+    csv = CSV.new("a,b\n\xFF\n".force_encoding("UTF-8"))
+    assert_equal(["a", "b"], csv.shift)
+    assert_raise(CSV::InvalidEncodingError) do
+      csv.shift
+    end
+    assert_equal([true, nil],
+                 [csv.eof?, csv.shift])
+  end
+
+  def test_invalid_encoding_continue_keep_back
+    # The parser looks ahead the multiple characters separator and
+    # parses the next row again.
+    csv = CSV.new("a::b\n\xFF\nc::d\n".force_encoding("UTF-8"),
+                  col_sep: "::",
+                  strip: true)
+    assert_equal(["a", "b"], csv.shift)
+    assert_raise(CSV::InvalidEncodingError) do
+      csv.shift
+    end
+    assert_equal([["c", "d"], "c::d\n"],
+                 [csv.shift, csv.line])
+  end
+
+  def test_invalid_encoding_continue_split_by_sample
+    # The invalid line is split by the read-ahead data (1 KiB) for
+    # the row separator detection.
+    IO.pipe do |input, output|
+      output.write(("x" * 1022 + "\xFF" + "y" * 1024 + "\nb\n").b)
+      output.close
+      csv = CSV.new(input, encoding: "UTF-8", liberal_parsing: true)
+      assert_raise(CSV::InvalidEncodingError) do
+        csv.shift
+      end
+      assert_equal([["b"], true],
+                   [csv.shift, csv.eof?])
+    end
+  end
+
   def test_string_input_transcode
     # U+3042 HIRAGANA LETTER A
     # U+3044 HIRAGANA LETTER I

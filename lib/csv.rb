@@ -866,6 +866,9 @@ class CSV
   end
 
   # The error thrown when the parser encounters invalid encoding in CSV.
+  #
+  # The line that has the invalid byte sequence is skipped. You can
+  # continue to read the next line after the error.
   class InvalidEncodingError < MalformedCSVError
     attr_reader :encoding
     def initialize(encoding, line_number)

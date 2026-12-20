@@ -104,6 +104,7 @@ class CSV
         @chunk_size = chunk_size
         @last_scanner = @inputs.empty?
         @keeps = []
+        @need_chunk = false
         read_chunk
       end
 
@@ -144,7 +145,7 @@ class CSV
               buffer = line
             end
           end
-          break unless read_chunk
+          break unless read_needed_chunk
           input = @scanner.rest
           position = @scanner.pos
           offset = -buffer.bytesize if buffer
@@ -158,7 +159,11 @@ class CSV
         # trace(__method__, pattern, :done, :last, value) if @last_scanner
         return value if @last_scanner
 
-        read_chunk if value and @scanner.eos?
+        if value
+          read_chunk if @scanner.eos?
+        elsif @need_chunk and @scanner.eos? and read_needed_chunk
+          value = scan(pattern)
+        end
         # trace(__method__, pattern, :done, value)
         value
       end
@@ -169,8 +174,14 @@ class CSV
         # trace(__method__, pattern, :done, :last, value) if @last_scanner
         return value if @last_scanner
 
-        # trace(__method__, pattern, :done, :nil) if value.nil?
-        return nil if value.nil?
+        if value.nil?
+          # trace(__method__, pattern, :done, :nil)
+          if @need_chunk and @scanner.eos? and read_needed_chunk
+            return scan_all(pattern)
+          else
+            return nil
+          end
+        end
         while @scanner.eos? and read_chunk and (sub_value = @scanner.scan(pattern))
           # trace(__method__, pattern, :sub, sub_value)
           value << sub_value
@@ -303,43 +314,134 @@ class CSV
         # trace(__method__, :done)
       end
 
+      # Reads the next chunk because the current chunk is consumed.
+      #
+      # This doesn't report an invalid line because the parser may
+      # not need more data. For example, the parser may need to emit
+      # the current row.
       def read_chunk
         return false if @last_scanner
 
         adjust_last_keep
 
         input = @inputs.first
-        case input
-        when StringIO
+        if input == :invalid_line
+          use_empty_chunk
+          return true
+        end
+
+        @need_chunk = false
+        if input.is_a?(StringIO)
           string = input.read
-          raise InvalidEncoding unless string.valid_encoding?
-          # trace(__method__, :stringio, string)
-          @scanner = StringScanner.new(string)
-          @inputs.shift
-          @last_scanner = @inputs.empty?
-          true
-        else
-          chunk = input.gets(@row_separator, @chunk_size)
-          if chunk
-            raise InvalidEncoding unless chunk.valid_encoding?
+          if string.valid_encoding?
+            # trace(__method__, :stringio, string)
+            @scanner = StringScanner.new(string)
+            @inputs.shift
+            @last_scanner = @inputs.empty?
+            return true
+          end
+          # Read line by line to find the invalid line.
+          input = @inputs[0] = UnoptimizedStringIO.new(string)
+        end
+
+        chunk = input.gets(@row_separator, @chunk_size)
+        if chunk
+          if chunk.valid_encoding?
             # trace(__method__, :chunk, chunk)
             @scanner = StringScanner.new(chunk)
             if Parser.eof?(input)
               @inputs.shift
               @last_scanner = @inputs.empty?
             end
-            true
           else
-            # trace(__method__, :no_chunk)
-            @scanner = StringScanner.new("".encode(@encoding))
-            @inputs.shift
-            @last_scanner = @inputs.empty?
-            if @last_scanner
-              false
+            # trace(__method__, :invalid_chunk, chunk)
+            n_bytes = row_separator_rest_bytesize(@scanner&.string, chunk)
+            if n_bytes.zero?
+              skip_line(chunk)
+              @inputs.unshift(:invalid_line)
+              use_empty_chunk
             else
-              read_chunk
+              # The chunk starts with the rest of the row separator
+              # split by the previous chunk. Use it to finish the
+              # previous line.
+              remaining_chunk = chunk.byteslice(n_bytes..-1)
+              @inputs.unshift(StringIO.new(remaining_chunk))
+              @last_scanner = false
+              @scanner = StringScanner.new(chunk.byteslice(0, n_bytes))
             end
           end
+          true
+        else
+          # trace(__method__, :no_chunk)
+          @scanner = StringScanner.new("".encode(@encoding))
+          @inputs.shift
+          @last_scanner = @inputs.empty?
+          if @last_scanner
+            false
+          else
+            read_chunk
+          end
+        end
+      end
+
+      # Reads the next chunk because the parser needs more data.
+      #
+      # This reports an invalid line.
+      def read_needed_chunk
+        if @inputs.first == :invalid_line
+          @inputs.shift
+          @last_scanner = @inputs.empty?
+          @keeps.clear
+          # Read the next chunk before the error. The parser restarts
+          # with it when the application continues.
+          read_chunk
+          raise InvalidEncoding
+        end
+        read_chunk
+      end
+
+      # Uses an empty chunk until the parser needs more data.
+      def use_empty_chunk
+        @scanner = StringScanner.new("".encode(@encoding))
+        @need_chunk = true
+      end
+
+      # Returns the number of bytes at the start of the given chunk
+      # that finish the row separator split by the previous chunk.
+      def row_separator_rest_bytesize(previous_chunk, chunk)
+        return 0 if previous_chunk.nil?
+        previous_chunk = previous_chunk.b
+        chunk = chunk.b
+        # Use characters not bytes to split the row separator. Bytes
+        # may split a character in an ASCII incompatible encoding.
+        1.upto(@row_separator.size - 1) do |i|
+          next unless previous_chunk.end_with?(@row_separator[0, i].b)
+          rest = @row_separator[i..-1].b
+          return rest.bytesize if chunk.start_with?(rest)
+        end
+        0
+      end
+
+      # Skips the rest of the line that has the given chunk.
+      def skip_line(chunk)
+        until chunk.b.end_with?(@row_separator.b)
+          input = @inputs.first
+          return if input.nil?
+          next_chunk = input.gets(@row_separator, @chunk_size)
+          if next_chunk.nil?
+            @inputs.shift
+            next
+          end
+          @inputs.shift if Parser.eof?(input)
+          n_bytes = row_separator_rest_bytesize(chunk, next_chunk)
+          unless n_bytes.zero?
+            remaining_chunk = next_chunk.byteslice(n_bytes..-1)
+            unless remaining_chunk.empty?
+              @inputs.unshift(StringIO.new(remaining_chunk))
+            end
+            return
+          end
+          chunk = next_chunk
         end
       end
     end
@@ -424,13 +526,9 @@ class CSV
         @scanner ||= build_scanner
         __send__(@parse_method, &block)
       rescue InvalidEncoding
-        if @scanner
-          ignore_broken_line
-          lineno = @lineno
-        else
-          lineno = @lineno + 1
-        end
-        raise InvalidEncodingError.new(@encoding, lineno)
+        # The scanner already skipped the invalid line.
+        @lineno += 1
+        raise InvalidEncodingError.new(@encoding, @lineno)
       rescue UnexpectedError => error
         if @scanner
           ignore_broken_line
@@ -974,29 +1072,16 @@ class CSV
           string = @samples[0]
         end
         if string
-          check_encoding(string)
-          Scanner.new(string)
+          return Scanner.new(string) if string.valid_encoding?
+          # InputsScanner finds the invalid line.
+          inputs = [StringIO.new(string)]
         else
-          unless @samples.all?(&:valid_encoding?)
-            check_encoding(@samples.join(""))
-          end
           inputs = @samples.collect do |sample|
             StringIO.new(sample)
           end
           inputs << @input
-          InputsScanner.new(inputs, @encoding, @row_separator)
         end
-      end
-
-      def check_encoding(string)
-        return if string.valid_encoding?
-
-        index = string.lines(@row_separator).index do |line|
-          !line.valid_encoding?
-        end
-        if index
-          raise InvalidEncodingError.new(@encoding, @lineno + index + 1)
-        end
+        InputsScanner.new(inputs, @encoding, @row_separator)
       end
     end
 
