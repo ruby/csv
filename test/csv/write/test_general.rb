@@ -214,6 +214,23 @@ module TestCSVWriteGeneral
                  generate_line(row))
   end
 
+  def test_encoding_invalid
+    assert_equal(%Q["\xFF"#{$INPUT_RECORD_SEPARATOR}],
+                 generate_line(["\xFF"]))
+  end
+
+  def test_encoding_invalid_with_separators
+    assert_equal(%Q[a,"x\xFF\ny,""z"#{$INPUT_RECORD_SEPARATOR}],
+                 generate_line(["a", "x\xFF\ny,\"z"]))
+  end
+
+  def test_encoding_invalid_euc_jp
+    row = ["a", "x\xFF\ny,\"z".force_encoding("EUC-JP")]
+    assert_equal(%Q[a,"x\xFF\ny,""z"#{$INPUT_RECORD_SEPARATOR}].
+                   force_encoding("EUC-JP"),
+                 generate_line(row))
+  end
+
   def test_encoding_with_default_internal
     with_default_internal(Encoding::UTF_8) do
       row = ["あ", "い", "う"].collect {|field| field.encode("EUC-JP")}
