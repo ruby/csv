@@ -141,11 +141,6 @@ class CSV
         @row_separator = row_separator.to_s.encode(@encoding)
       end
       @quote_character = @options[:quote_character]
-      # A pair of backslashes in a String#gsub replacement writes just one.
-      @quote_repetitions = 2
-      if @quote_character&.length == 1 and @quote_character.ord == "\\".ord
-        @quote_repetitions = 4
-      end
       force_quotes = @options[:force_quotes]
       if force_quotes.is_a?(Array)
         prepare_force_quotes_fields(force_quotes)
@@ -190,8 +185,7 @@ class CSV
       field = String(field)
       encoded_quote_character = @quote_character.encode(field.encoding)
       encoded_quote_character +
-        field.gsub(encoded_quote_character,
-                   encoded_quote_character * @quote_repetitions) +
+        field.gsub(encoded_quote_character) {encoded_quote_character * 2} +
         encoded_quote_character
     end
 
