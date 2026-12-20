@@ -2376,7 +2376,7 @@ class CSV
   end
 
   # :call-seq:
-  #   csv.line -> array
+  #   csv.line -> string or nil
   #
   # Returns the line most recently read:
   #   string = "foo,0\nbar,1\nbaz,2\n"
@@ -2799,12 +2799,14 @@ class CSV
   # Raises CSV::InvalidEncodingError if a line has an invalid byte
   # sequence or the source IO can't convert a line to its internal
   # encoding. The line is skipped. So you can continue to read the next
-  # line:
+  # line. CSV#line returns an empty string after the error because the
+  # skipped line isn't kept:
   #   string = "foo,0\n\xFF,1\nbaz,2\n"
   #   csv = CSV.new(string)
   #   csv.shift # => ["foo", "0"]
   #   # Raises CSV::InvalidEncodingError (Invalid byte sequence in UTF-8 in line 2.)
   #   csv.shift
+  #   csv.line # => ""
   #   csv.shift # => ["baz", "2"]
   #
   # The parser skips only the invalid line even if the line is in a
