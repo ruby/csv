@@ -795,17 +795,25 @@ class CSV
     #   table.delete(*indexes) -> deleted_values
     #   table.delete(*headers) -> deleted_values
     #
-    # If the access mode is <tt>:row</tt> or <tt>:col_or_row</tt>,
-    # and each argument is either an \Integer or a \Range,
-    # returns deleted rows.
-    # Otherwise, returns deleted columns data.
+    # Deletes rows or columns specified by the arguments;
+    # returns the deleted values.
     #
-    # In either case, the returned values are in the order
-    # specified by the arguments.  Arguments may be repeated.
+    # Each argument is handled as below:
+    # - If the access mode is <tt>:row</tt>,
+    #   or the access mode is <tt>:col_or_row</tt>
+    #   and the argument is an \Integer,
+    #   deletes the row at the index;
+    #   the deleted value is a \CSV::Row object.
+    # - Otherwise, deletes the column for the header or the index;
+    #   the deleted value is an \Array of the fields in the column.
+    #
+    # Returns the deleted value if one argument is given.
+    # Otherwise, returns an \Array of the deleted values
+    # in the order specified by the arguments.  Arguments may be repeated.
     #
     # ---
     #
-    # Returns rows as an \Array of \CSV::Row objects.
+    # Deletes rows.
     #
     # One index:
     #   source = "Name,Value\nfoo,0\nbar,1\nbaz,2\n"
@@ -820,7 +828,7 @@ class CSV
     #
     # ---
     #
-    # Returns columns data as column Arrays.
+    # Deletes columns.
     #
     # One header:
     #   table = CSV.parse(source, headers: true)
@@ -831,6 +839,13 @@ class CSV
     #   table = CSV.parse(source, headers: true)
     #   deleted_values = table.delete('Value', 'Name')
     #   deleted_values # => [["0", "1", "2"], ["foo", "bar", "baz"]]
+    #
+    # ---
+    #
+    # Deletes a row and a column in the <tt>:col_or_row</tt> access mode:
+    #   table = CSV.parse(source, headers: true)
+    #   deleted_values = table.delete(0, 'Name')
+    #   deleted_values # => [#<CSV::Row "Name":"foo" "Value":"0">, ["bar", "baz"]]
     def delete(*indexes_or_headers)
       if indexes_or_headers.empty?
         raise ArgumentError, "wrong number of arguments (given 0, expected 1+)"
