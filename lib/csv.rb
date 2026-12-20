@@ -867,13 +867,18 @@ class CSV
 
   # The error thrown when the parser encounters invalid encoding in CSV.
   #
-  # The line that has the invalid byte sequence is skipped. You can
-  # continue to read the next line after the error.
+  # This is also raised when the input IO can't convert data to its
+  # internal encoding.
+  #
+  # The line that has the invalid byte sequence or the data that can't
+  # be converted is skipped. You can continue to read the next line
+  # after the error.
   class InvalidEncodingError < MalformedCSVError
     attr_reader :encoding
-    def initialize(encoding, line_number)
+    def initialize(encoding, line_number, message: nil)
       @encoding = encoding
-      super("Invalid byte sequence in #{encoding}", line_number)
+      message ||= "Invalid byte sequence in #{encoding}"
+      super(message, line_number)
     end
   end
 

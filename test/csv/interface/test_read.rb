@@ -335,6 +335,54 @@ class TestCSVInterfaceRead < Test::Unit::TestCase
     end
   end
 
+  def test_open_encoding_invalid_continue_transcode
+    File.open(@input.path, "wb") do |file|
+      file << "a,b\n"
+      # The row separator is detected from the first 32 KiB of a File.
+      # The invalid byte is after that sample.
+      file << "x" * (32 * 1024) << "\n"
+      # The second invalid byte is found while skipping the invalid line.
+      file << "c\xFFd\xFEe\n"
+      file << "f,g\n"
+    end
+    # liberal_parsing uses the robust parser.
+    CSV.open(@input.path,
+             encoding: "UTF-8:ISO-8859-1",
+             liberal_parsing: true) do |csv|
+      assert_shift_all([
+                         ["a", "b"],
+                         ["x" * (32 * 1024)],
+                         "Invalid byte sequence in UTF-8 in line 3.",
+                         ["f", "g"],
+                         [:eof?, true],
+                       ],
+                       csv)
+    end
+  end
+
+  def test_open_encoding_invalid_continue_transcode_undefined_conversion
+    File.open(@input.path, "wb") do |file|
+      file << "a,b\n"
+      # The row separator is detected from the first 32 KiB of a File.
+      # The undefined character is after that sample.
+      file << "x" * (32 * 1024) << "\n"
+      # U+3042 HIRAGANA LETTER A isn't in ISO-8859-1.
+      file << "c\u3042d,e\n"
+      file << "f,g\n"
+    end
+    CSV.open(@input.path, encoding: "UTF-8:ISO-8859-1") do |csv|
+      assert_shift_all([
+                         ["a", "b"],
+                         ["x" * (32 * 1024)],
+                         "Undefined conversion of U+3042 from UTF-8 to " +
+                         "ISO-8859-1 in line 3.",
+                         ["f", "g"],
+                         [:eof?, true],
+                       ],
+                       csv)
+    end
+  end
+
   def test_open_encoding_nonexistent
     _output, error = capture_output do
       CSV.open(@input.path, encoding: "nonexistent") do
