@@ -365,6 +365,12 @@ line,4,jkl
     assert_equal table, c.each.to_a
   end
 
+  def test_line_separator_autodetection_for_non_seekable_input_1024_split_cr_lf
+    # The first 1024 bytes end with CR. CR LF is split by the sample.
+    c = CSV.new(DummyIO.new("x" * 1023 + "\r\nb\r\n"))
+    assert_equal [["x" * 1023], ["b"]], c.each.to_a
+  end
+
   def test_line_separator_autodetection_for_non_seekable_input_many_cr_only
     # input with lots of CRs (to make sure no bytes are lost due to look-ahead)
     c = CSV.new(DummyIO.new("foo\r" + "\r" * 9999 + "bar\r"))
