@@ -140,8 +140,12 @@ class CSV
       else
         @row_separator = row_separator.to_s.encode(@encoding)
       end
-      @quote_character = @options[:quote_character]
+      prepare_quote_character
       force_quotes = @options[:force_quotes]
+      if @quote_character.nil? and force_quotes
+        message = ":force_quotes can't be used with quote_char: nil"
+        raise ArgumentError, message
+      end
       if force_quotes.is_a?(Array)
         prepare_force_quotes_fields(force_quotes)
         @force_quotes = false
@@ -152,15 +156,26 @@ class CSV
         @force_quotes_fields = nil
         @force_quotes = false
       end
-      unless @force_quotes
+      if @quote_character and not @force_quotes
         @quotable_pattern =
           Regexp.new("[\r\n".encode(@encoding) +
                      Regexp.escape(@column_separator) +
                      Regexp.escape(@row_separator) +
-                     Regexp.escape(@quote_character.encode(@encoding)) +
+                     Regexp.escape(@quote_character) +
                      "]".encode(@encoding))
       end
       @quote_empty = @options.fetch(:quote_empty, true)
+    end
+
+    def prepare_quote_character
+      @quote_character = @options[:quote_character]
+      return if @quote_character.nil?
+
+      @quote_character = @quote_character.to_s.encode(@encoding)
+      if @quote_character.length != 1
+        message = ":quote_char has to be nil or a single character String"
+        raise ArgumentError, message
+      end
     end
 
     def prepare_output
@@ -191,6 +206,10 @@ class CSV
     end
 
     def quote(field, i)
+      # Fields aren't quoted without a quote character even if they
+      # have separators.
+      return String(field) if @quote_character.nil?
+
       if @force_quotes
         quote_field(field)
       elsif @force_quotes_fields and @force_quotes_fields[i]
