@@ -966,6 +966,17 @@ class CSV
     # data. The EncodingError is put to @samples instead of the lost
     # line. The scanner skips the rest of the line and reports it.
     def read_sample_line_by_line(chunk_size, cr, lf)
+      if @input.respond_to?(:internal_encoding) and @input.internal_encoding
+        # The line separator for IO#gets is unknown until the first
+        # line ending is found. IO#gets with LF drops all lines before
+        # an invalid data in a CR-only input.
+        separator = nil
+      else
+        # IO#gets doesn't raise an encoding conversion error.
+        separator = lf
+      end
+      in_quote = false
+      after_cr = false
       sample = nil
       loop do
         if sample
@@ -976,15 +987,41 @@ class CSV
           limit = chunk_size
         end
         begin
-          line = @input.gets(lf, limit)
+          if separator
+            line = @input.gets(separator, limit)
+          else
+            # Read one character not to read beyond the first line ending.
+            line = @input.gets(nil, 1)
+          end
         rescue Encoding::InvalidByteSequenceError,
                Encoding::UndefinedConversionError => error
           @samples << sample if sample
           @samples << error
           sample = nil
+          # The scanner skips the rest of the line.
+          in_quote = false
+          after_cr = false
           next
         end
         break if line.nil?
+        if separator.nil?
+          # Find the first line ending that isn't in a quoted field.
+          if after_cr
+            if line == lf
+              separator = lf
+            else
+              separator = cr
+            end
+          elsif line == @quote_character
+            in_quote = !in_quote
+          elsif not in_quote
+            if line == lf
+              separator = lf
+            elsif line == cr
+              after_cr = true
+            end
+          end
+        end
         if sample
           sample << line
         else
