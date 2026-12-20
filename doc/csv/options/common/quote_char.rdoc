@@ -35,8 +35,8 @@ Using <tt>'</tt> (single-quote):
 
 Raises an exception if the \String length is greater than 1:
   # Raises ArgumentError (:quote_char has to be nil or a single character String)
-  CSV.new('', quote_char: 'xx')
+  CSV.parse(str, quote_char: 'xx')
 
 Raises an exception if the value is not a \String:
   # Raises ArgumentError (:quote_char has to be nil or a single character String)
-  CSV.new('', quote_char: :foo)
+  CSV.parse(str, quote_char: :foo)
