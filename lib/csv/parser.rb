@@ -463,6 +463,13 @@ class CSV
         until chunk.b.end_with?(@row_separator.b)
           input = @inputs.first
           return if input.nil?
+          if input.is_a?(EncodingError)
+            # IO#gets raised this while the parser read samples. The
+            # line has another invalid data after the dropped data.
+            @inputs.shift
+            chunk = ""
+            next
+          end
           begin
             next_chunk = input.gets(@row_separator, @chunk_size)
           rescue Encoding::InvalidByteSequenceError,

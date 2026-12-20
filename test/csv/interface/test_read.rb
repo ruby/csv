@@ -422,6 +422,24 @@ class TestCSVInterfaceRead < Test::Unit::TestCase
     end
   end
 
+  def test_open_encoding_invalid_continue_transcode_in_sample_multiple
+    File.open(@input.path, "wb") do |file|
+      file << "a,b\n"
+      # IO#gets raises an error for each invalid byte in the line.
+      file << "c\xFFd\xFFe,f\n"
+      file << "g,h\n"
+    end
+    CSV.open(@input.path, encoding: "UTF-8:ISO-8859-1") do |csv|
+      assert_shift_all([
+                         ["a", "b"],
+                         "Invalid byte sequence in UTF-8 in line 2.",
+                         ["g", "h"],
+                         [:eof?, true],
+                       ],
+                       csv)
+    end
+  end
+
   def test_invalid_encoding_continue_transcode_in_sample_only_invalid
     IO.pipe do |input, output|
       input.set_encoding("UTF-8:ISO-8859-1")
