@@ -70,6 +70,10 @@ class CSV
 
       def each_line(row_separator)
         position = pos
+        # StringScanner#rest copies the rest of the string. It's slow
+        # for a large string when this is called for each row by
+        # CSV#shift. String#byteslice shares the rest with the string.
+        rest = string.byteslice(position, string.bytesize - position)
         rest.each_line(row_separator) do |line|
           position += line.bytesize
           self.pos = position
