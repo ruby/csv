@@ -37,6 +37,12 @@ class CSV
           combo.each do |sub_name|
             add_converter(sub_name)
           end
+        when nil
+          message = "unknown converter name: #{name.inspect}"
+          if @builtin_converters_name
+            message += " (not in CSV::#{@builtin_converters_name})"
+          end
+          raise ArgumentError, message
         else        # individual named converter
           @converters << combo
         end
@@ -90,7 +96,13 @@ class CSV
     end
 
     def builtin_converters
-      @builtin_converters ||= ::CSV.const_get(@builtin_converters_name)
+      @builtin_converters ||= begin
+        if @builtin_converters_name
+          ::CSV.const_get(@builtin_converters_name)
+        else
+          {}
+        end
+      end
     end
   end
 end
