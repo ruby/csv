@@ -26,7 +26,7 @@ class CSV
         # We can't use input != ARGF in Ractor. Because ARGF isn't a
         # shareable object.
         input.object_id != ARGF_OBJECT_ID and
-          input.respond_to?(:eof) and
+          input.respond_to?(:eof?) and
           input.eof?
       end
     end
