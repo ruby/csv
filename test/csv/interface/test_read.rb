@@ -383,6 +383,89 @@ class TestCSVInterfaceRead < Test::Unit::TestCase
     end
   end
 
+  def test_open_encoding_invalid_continue_transcode_in_sample
+    File.open(@input.path, "wb") do |file|
+      file << "a,b\n"
+      # The row separator is detected from the first 32 KiB of a File.
+      # The invalid byte is in that sample.
+      file << "c\xFFd,e\n"
+      file << "f,g\n"
+    end
+    CSV.open(@input.path, encoding: "UTF-8:ISO-8859-1") do |csv|
+      assert_shift_all([
+                         ["a", "b"],
+                         "Invalid byte sequence in UTF-8 in line 2.",
+                         ["f", "g"],
+                         [:eof?, true],
+                       ],
+                       csv)
+    end
+  end
+
+  def test_open_encoding_invalid_continue_transcode_in_sample_crlf
+    File.open(@input.path, "wb") do |file|
+      file << "a,b\r\n"
+      # The invalid byte is in the sample to detect the row separator.
+      # The rest of the invalid line is skipped by the detected row
+      # separator.
+      file << "c\xFFd,e\r\n"
+      file << "f,g\r\n"
+    end
+    CSV.open(@input.path, encoding: "UTF-8:ISO-8859-1") do |csv|
+      assert_shift_all([
+                         ["a", "b"],
+                         "Invalid byte sequence in UTF-8 in line 2.",
+                         ["f", "g"],
+                         [:eof?, true],
+                       ],
+                       csv)
+    end
+  end
+
+  def test_invalid_encoding_continue_transcode_in_sample_only_invalid
+    IO.pipe do |input, output|
+      input.set_encoding("UTF-8:ISO-8859-1")
+      output.binmode
+      # The sample has only the error. It has no data.
+      output << "c\xFF"
+      output.close
+      csv = CSV.new(input)
+      assert_shift_all([
+                         "Invalid byte sequence in UTF-8 in line 1.",
+                         [:eof?, true],
+                       ],
+                       csv)
+    end
+  end
+
+  def test_open_encoding_invalid_continue_transcode_in_sample_fifo
+    omit("FIFO isn't supported") unless File.respond_to?(:mkfifo)
+    path = "#{@input.path}.fifo"
+    File.mkfifo(path)
+    begin
+      writer = Thread.new do
+        File.open(path, "wb") do |fifo|
+          fifo << "a,b\n"
+          # A FIFO is a File but it isn't seekable.
+          fifo << "c\xFFd,e\n"
+          fifo << "f,g\n"
+        end
+      end
+      CSV.open(path, encoding: "UTF-8:ISO-8859-1") do |csv|
+        assert_shift_all([
+                           ["a", "b"],
+                           "Invalid byte sequence in UTF-8 in line 2.",
+                           ["f", "g"],
+                           [:eof?, true],
+                         ],
+                         csv)
+      end
+      writer.join
+    ensure
+      File.unlink(path)
+    end
+  end
+
   def test_open_encoding_converter_not_found
     File.open(@input.path, "wb") do |file|
       file << "a,b\n"

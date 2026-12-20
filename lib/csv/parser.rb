@@ -340,6 +340,12 @@ class CSV
           use_empty_chunk
           return true
         end
+        if input.is_a?(EncodingError)
+          # IO#gets raised this while the parser read samples.
+          @inputs.shift
+          skip_invalid_line("", input)
+          return true
+        end
 
         @need_chunk = false
         if input.is_a?(StringIO)
@@ -880,16 +886,12 @@ class CSV
               # if we run out of data, it's probably a single line
               # (ensure will set default value)
               #
-              break unless sample = @input.gets(nil, chunk_size)
+              sample = read_sample(chunk_size, cr, lf)
+              break if sample.nil?
 
-              # extend sample if we're unsure of the line ending
-              if sample.end_with?(cr)
-                sample << (@input.gets(nil, 1) || "")
-              end
-
+              first_sample = @samples.none?(String)
               @samples << sample
-
-              if @samples.size == 1
+              if first_sample
                 separator = detect_unquoted_row_separator(sample, cr, lf) ||
                             detect_row_separator(sample, cr, lf)
               else
@@ -903,6 +905,67 @@ class CSV
         separator = InputRecordSeparator.value if separator == :auto
       end
       separator.to_s.encode(@encoding)
+    end
+
+    # Reads a sample to detect the row separator. Returns nil at the
+    # end of the input.
+    def read_sample(chunk_size, cr, lf)
+      if @input.is_a?(File)
+        begin
+          pos = @input.pos
+        rescue SystemCallError
+          # A File may not be seekable. For example, it's a FIFO.
+          pos = nil
+        end
+      end
+      if pos
+        begin
+          sample = @input.gets(nil, chunk_size)
+          # extend sample if we're unsure of the line ending
+          if sample&.end_with?(cr)
+            sample << (@input.gets(nil, 1) || "")
+          end
+          return sample
+        rescue Encoding::InvalidByteSequenceError,
+               Encoding::UndefinedConversionError
+          # Read again line by line to keep the lines before the error.
+          @input.seek(pos)
+        end
+      end
+      read_sample_line_by_line(chunk_size, cr, lf)
+    end
+
+    # Reads a sample like read_sample line by line because IO#gets with
+    # an encoding conversion drops the data read before an invalid
+    # data. The EncodingError is put to @samples instead of the lost
+    # line. The scanner skips the rest of the line and reports it.
+    def read_sample_line_by_line(chunk_size, cr, lf)
+      sample = nil
+      loop do
+        if sample
+          # extend sample if we're unsure of the line ending
+          break if sample.bytesize >= chunk_size and not sample.end_with?(cr)
+          limit = [chunk_size - sample.bytesize, 1].max
+        else
+          limit = chunk_size
+        end
+        begin
+          line = @input.gets(lf, limit)
+        rescue Encoding::InvalidByteSequenceError,
+               Encoding::UndefinedConversionError => error
+          @samples << sample if sample
+          @samples << error
+          sample = nil
+          next
+        end
+        break if line.nil?
+        if sample
+          sample << line
+        else
+          sample = line
+        end
+      end
+      sample
     end
 
     # Detects the row separator like detect_row_separator but ignores
@@ -1049,8 +1112,8 @@ class CSV
         sample = @input.read
         @input.seek(pos)
       else
-        return false if @samples.empty?
-        sample = @samples.first
+        sample = @samples.find {|s| s.is_a?(String)}
+        return false if sample.nil?
       end
       sample[0, 128].index(@quote_character)
     end
@@ -1079,7 +1142,11 @@ class CSV
       SCANNER_TEST_CHUNK_SIZE_VALUE = ENV[SCANNER_TEST_CHUNK_SIZE_NAME]
       def build_scanner
         inputs = @samples.collect do |sample|
-          UnoptimizedStringIO.new(sample)
+          if sample.is_a?(String)
+            UnoptimizedStringIO.new(sample)
+          else
+            sample
+          end
         end
         if @input.is_a?(StringIO)
           inputs << UnoptimizedStringIO.new(@input.read)
@@ -1103,7 +1170,9 @@ class CSV
         string = nil
         if @samples.empty? and @input.is_a?(StringIO)
           string = @input.read
-        elsif @samples.size == 1 and Parser.eof?(@input)
+        elsif @samples.size == 1 and
+              @samples[0].is_a?(String) and
+              Parser.eof?(@input)
           string = @samples[0]
         end
         if string
@@ -1112,7 +1181,11 @@ class CSV
           inputs = [StringIO.new(string)]
         else
           inputs = @samples.collect do |sample|
-            StringIO.new(sample)
+            if sample.is_a?(String)
+              StringIO.new(sample)
+            else
+              sample
+            end
           end
           inputs << @input
         end
