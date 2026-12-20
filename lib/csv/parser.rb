@@ -93,6 +93,9 @@ class CSV
     # If there's a match, the scanner advances the "scan pointer" and returns the matched string.
     # Otherwise, the scanner returns nil.
     #
+    # After a read fails with invalid data, once the current chunk is used
+    # up, the next keep_start() reads the chunk after the failed one.
+    #
     # CSV::InputsScanner.rest() returns the "rest" of the string (i.e. everything after the scan pointer).
     # If there is no more data (eos? = true), it returns "".
     #
@@ -104,6 +107,7 @@ class CSV
         @chunk_size = chunk_size
         @last_scanner = @inputs.empty?
         @keeps = []
+        @read_failed = false
         read_chunk
       end
 
@@ -185,6 +189,7 @@ class CSV
 
       def keep_start
         # trace(__method__, :start)
+        read_chunk if @read_failed and @scanner.eos?
         adjust_last_keep
         @keeps.push([@scanner, @scanner.pos, nil])
         # trace(__method__, :done)
@@ -275,6 +280,14 @@ class CSV
         pp([*args, @scanner, @scanner&.string, @scanner&.pos, @keeps])
       end
 
+      # Makes the next keep_start() read the chunk after the failed one, and
+      # drops the keeps of the parse that the error ends: a keep left on the
+      # stack would buffer the rest of the input.
+      def mark_read_failed
+        @read_failed = true
+        @keeps.clear
+      end
+
       def adjust_last_keep
         # trace(__method__, :start)
 
@@ -306,22 +319,37 @@ class CSV
       def read_chunk
         return false if @last_scanner
 
+        @read_failed = false
+
         adjust_last_keep
 
         input = @inputs.first
         case input
         when StringIO
           string = input.read
-          raise InvalidEncoding unless string.valid_encoding?
+          unless string.valid_encoding?
+            mark_read_failed
+            raise InvalidEncoding
+          end
           # trace(__method__, :stringio, string)
           @scanner = StringScanner.new(string)
           @inputs.shift
           @last_scanner = @inputs.empty?
           true
         else
-          chunk = input.gets(@row_separator, @chunk_size)
+          begin
+            chunk = input.gets(@row_separator, @chunk_size)
+          rescue EncodingError
+            # A failed IO#gets has consumed the data it read, so the next
+            # read starts after the invalid bytes.
+            mark_read_failed
+            raise
+          end
           if chunk
-            raise InvalidEncoding unless chunk.valid_encoding?
+            unless chunk.valid_encoding?
+              mark_read_failed
+              raise InvalidEncoding
+            end
             # trace(__method__, :chunk, chunk)
             @scanner = StringScanner.new(chunk)
             if Parser.eof?(input)
@@ -421,16 +449,31 @@ class CSV
       end
 
       begin
-        @scanner ||= build_scanner
+        unless @scanner
+          begin
+            @scanner = build_scanner
+          rescue InvalidEncodingError => error
+            # Building the scanner again would read the same invalid data,
+            # so parsing stops.
+            @lineno = error.line_number
+            stop_parsing
+            raise
+          end
+        end
         __send__(@parse_method, &block)
       rescue InvalidEncoding
+        # The failed read consumed the invalid data, so the next call
+        # continues after it. Without a scanner, though, the next call
+        # would build one from the same samples and fail again.
+        @lineno += 1
         if @scanner
-          ignore_broken_line
-          lineno = @lineno
-        else
-          lineno = @lineno + 1
+          # The failed read dropped the keeps that #line reads, so #line
+          # returns "" until the next row.
+          @last_line = "".encode(@encoding)
+        elsif not @samples.empty?
+          stop_parsing
         end
-        raise InvalidEncodingError.new(@encoding, lineno)
+        raise InvalidEncodingError.new(@encoding, @lineno)
       rescue UnexpectedError => error
         if @scanner
           ignore_broken_line
@@ -1354,6 +1397,15 @@ class CSV
       @scanner.scan_all(@not_line_end)
       @scanner.scan_all(@line_end)
       @lineno += 1
+    end
+
+    # Makes later #parse calls yield no rows, #eof? return true and #line
+    # return "". #line calls keep_end, which needs a matching keep_start,
+    # so one is started here.
+    def stop_parsing
+      @scanner = Scanner.new("".encode(@encoding))
+      @scanner.keep_start
+      @last_line = nil
     end
 
     def start_row

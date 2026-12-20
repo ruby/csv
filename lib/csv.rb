@@ -866,6 +866,7 @@ class CSV
   end
 
   # The error thrown when the parser encounters invalid encoding in CSV.
+  # See CSV#shift for whether parsing continues after it.
   class InvalidEncodingError < MalformedCSVError
     attr_reader :encoding
     def initialize(encoding, line_number)
@@ -2787,6 +2788,28 @@ class CSV
   #   csv.close
   #   # Raises IOError (not opened for reading)
   #   csv.shift
+  #
+  # Raises CSV::InvalidEncodingError if the data has an invalid byte
+  # sequence. The next call continues after the invalid data, usually at
+  # the next line. If the invalid data is inside a quoted field that spans
+  # lines, the next call continues inside that field. Later calls can then
+  # raise CSV::MalformedCSVError, return parts of the field as rows, and
+  # lose the rows after it or merge them into one field.
+  #
+  # Parsing stops instead when the invalid data is in a String or StringIO
+  # input, or in the data read from the start of a File or IO to detect the
+  # row separator. That detection happens with the default
+  # <tt>row_sep: :auto</tt>; passing +row_sep+ skips it. When parsing
+  # stops, the rows before the invalid data aren't returned, #eof? returns
+  # +true+ from then on, and later calls return +nil+.
+  #
+  # A File or IO that converts to a different internal encoding raises
+  # Encoding::InvalidByteSequenceError or Encoding::UndefinedConversionError
+  # instead. The next call continues after the data it couldn't convert,
+  # possibly partway through a line. If that data is in the part read to
+  # detect the row separator, parsing doesn't stop: the next call starts
+  # again after it, so the rows before it are lost and line numbers start
+  # again from 1.
   def shift
     parser.parse do |row|
       return row
