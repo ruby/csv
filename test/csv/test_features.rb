@@ -76,6 +76,20 @@ line,4,jkl
                   CSV.parse_line(%Q{1,2,"3\n",4,5\r\n}, row_sep: "\r\n"))
   end
 
+  def test_row_sep_nil
+    assert_raise_with_message(ArgumentError,
+                              ":row_sep must be 1 or more characters: nil") do
+      CSV.parse(@sample_data, row_sep: nil)
+    end
+  end
+
+  def test_row_sep_empty
+    assert_raise_with_message(ArgumentError,
+                              ":row_sep must be 1 or more characters: \"\"") do
+      CSV.parse(@sample_data, row_sep: "")
+    end
+  end
+
   def test_quote_char
     TEST_CASES.each do |test_case|
       assert_equal(test_case.last.map {|t| t.tr('"', "'") unless t.nil?},
