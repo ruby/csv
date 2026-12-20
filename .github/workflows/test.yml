@@ -100,6 +100,11 @@ jobs:
     name: "Document test"
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      deploy: ${{ steps.pages.outputs.deploy }}
     steps:
       - uses: actions/checkout@v7
       - uses: ruby/setup-ruby@v1
@@ -109,29 +114,49 @@ jobs:
       - name: Build document
         run: |
           bundle exec rake warning:error rdoc
-      - uses: actions/checkout@v7
+      # Deploy to https://ruby.github.io/csv/ on push to main of
+      # ruby/csv. Forks can preview their documents by setting the
+      # source of GitHub Pages to "GitHub Actions".
+      - name: Check GitHub Pages
+        id: pages
         if: |
-          github.event_name == 'push'
-        with:
-          ref: gh-pages
-          path: gh-pages
-      - name: Deploy
-        if: |
-          github.event_name == 'push'
+          github.event_name == 'push' &&
+          (github.repository != 'ruby/csv' ||
+           github.ref == 'refs/heads/main')
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          rm html/created.rid
-          touch html/.nojekyll
-          cd gh-pages
-          rsync \
-            -a \
-            --delete \
-            --exclude "/.git/" \
-            ../html/ \
-            ./
-          if [ "$(git status --porcelain)" != "" ]; then
-            git add --all
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git commit -m "Generate (${GITHUB_SHA})"
-            git push
+          if [ "${GITHUB_REPOSITORY}" = "ruby/csv" ]; then
+            echo "deploy=true" >> "${GITHUB_OUTPUT}"
+          else
+            if build_type=$(gh api "repos/${GITHUB_REPOSITORY}/pages" \
+                              --jq .build_type) &&
+               [ "${build_type}" = "workflow" ]; then
+              echo "deploy=true" >> "${GITHUB_OUTPUT}"
+            fi
           fi
+      - uses: actions/upload-pages-artifact@v5
+        if: |
+          steps.pages.outputs.deploy == 'true'
+        with:
+          path: html/
+
+  deploy-document:
+    name: "Deploy document"
+    needs: document
+    if: |
+      needs.document.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deploy
