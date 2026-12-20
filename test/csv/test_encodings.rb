@@ -324,6 +324,26 @@ class TestCSVEncodings < Test::Unit::TestCase
                  [csv.shift, csv.line])
   end
 
+  def test_invalid_encoding_continue_line
+    csv = CSV.new("a,b\n\xFF\nc,d\n".force_encoding("UTF-8"))
+    assert_equal(["a", "b"], csv.shift)
+    assert_raise(CSV::InvalidEncodingError) do
+      csv.shift
+    end
+    assert_equal("", csv.line)
+  end
+
+  def test_invalid_encoding_continue_line_robust
+    # liberal_parsing uses the robust parser.
+    csv = CSV.new("a,b\n\xFF\nc,d\n".force_encoding("UTF-8"),
+                  liberal_parsing: true)
+    assert_equal(["a", "b"], csv.shift)
+    assert_raise(CSV::InvalidEncodingError) do
+      csv.shift
+    end
+    assert_equal("", csv.line)
+  end
+
   def test_invalid_encoding_continue_split_by_sample
     # The invalid line is split by the read-ahead data (1 KiB) for
     # the row separator detection.
