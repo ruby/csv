@@ -133,7 +133,7 @@ class CSV
   #   # Set rows, then get them.
   #   table[1] = CSV::Row.new(['Name', 'Value'], ['bat', 4])
   #   table[2] = CSV::Row.new(['Name', 'Value'], ['bad', 5])
-  #   table[1..2] # => [["Name", #<CSV::Row "Name":"bat" "Value":4>], ["Value", #<CSV::Row "Name":"bad" "Value":5>]]
+  #   table[1..2] # => [#<CSV::Row "Name":"bat" "Value":4>, #<CSV::Row "Name":"bad" "Value":5>]
   #
   # Specify a column by its \String header:
   #   # Get a column.
@@ -435,14 +435,14 @@ class CSV
     #   source = "Name,Value\nfoo,0\nbar,1\nbaz,2\n"
     #   table = CSV.parse(source, headers: true)
     #   table.by_row! # => #<CSV::Table mode:row row_count:4>
-    #   rows = table[1..2] # => #<CSV::Row "Name":"bar" "Value":"1">
+    #   rows = table[1..2]
     #   rows # => [#<CSV::Row "Name":"bar" "Value":"1">, #<CSV::Row "Name":"baz" "Value":"2">]
     #   table.by_col_or_row! # => #<CSV::Table mode:col_or_row row_count:4>
-    #   rows = table[1..2] # => #<CSV::Row "Name":"bar" "Value":"1">
+    #   rows = table[1..2]
     #   rows # => [#<CSV::Row "Name":"bar" "Value":"1">, #<CSV::Row "Name":"baz" "Value":"2">]
     #
     # If there are too few rows, returns all from <tt>range.start</tt> to the end:
-    #   rows = table[1..50] # => #<CSV::Row "Name":"bar" "Value":"1">
+    #   rows = table[1..50]
     #   rows # => [#<CSV::Row "Name":"bar" "Value":"1">, #<CSV::Row "Name":"baz" "Value":"2">]
     #
     # Special case: if <tt>range.start == table.size</tt>, returns an empty \Array:
@@ -811,7 +811,7 @@ class CSV
     #   source = "Name,Value\nfoo,0\nbar,1\nbaz,2\n"
     #   table = CSV.parse(source, headers: true)
     #   deleted_values = table.delete(0)
-    #   deleted_values # => [#<CSV::Row "Name":"foo" "Value":"0">]
+    #   deleted_values # => #<CSV::Row "Name":"foo" "Value":"0">
     #
     # Two indexes:
     #   table = CSV.parse(source, headers: true)

@@ -747,7 +747,7 @@ require_relative "csv/writer"
 #
 # The built-in header \converters are in \Hash CSV::HeaderConverters.
 # The keys there are the names of the \converters:
-#   CSV::HeaderConverters.keys # => [:downcase, :symbol]
+#   CSV::HeaderConverters.keys # => [:downcase, :symbol, :symbol_raw]
 #
 # Converter +:downcase+ converts each header by downcasing it:
 #   string = "Name,Count\nFoo,0\n,Bar,1\nBaz,2"
@@ -765,6 +765,11 @@ require_relative "csv/writer"
 # - Replaces embedded spaces with underscores.
 # - Removes non-word characters.
 # - Makes the string into a \Symbol.
+#
+# Converter +:symbol_raw+ converts each header into a \Symbol without other changes:
+#   string = "Name,Count\nFoo,0\n,Bar,1\nBaz,2"
+#   tbl = CSV.parse(string, headers: true, header_converters: :symbol_raw)
+#   tbl.headers # => [:Name, :Count]
 #
 # ===== Custom Header \Converters
 #

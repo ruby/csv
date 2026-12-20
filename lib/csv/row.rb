@@ -175,7 +175,7 @@ class CSV
     #   table = CSV.parse(source, headers: true)
     #   row = table[0]
     #   row.field(0) # => "foo"
-    #   row.field(1) # => "bar"
+    #   row.field(1) # => "0"
     #
     # Counts backward from the last column if +index+ is negative:
     #   row.field(-1) # => "0"
@@ -310,7 +310,7 @@ class CSV
     #
     # Extends the row with <tt>nil:nil</tt> if positive +index+ is not in the row:
     #   row[4] = 5
-    #   row # => #<CSV::Row "Name":"bad" "Value":4 nil:nil nil:nil nil:5>
+    #   row # => #<CSV::Row "Name":"Bam" "Value":4 nil:nil nil:nil nil:5>
     #
     # Raises IndexError if negative +index+ is too small (too far from zero).
     #
@@ -469,9 +469,9 @@ class CSV
     #   source = "Name,Name,Name\nFoo,Bar,Baz\n"
     #   table = CSV.parse(source, headers: true)
     #   row = table[0]
-    #   row.delete_if {|header, value| value.start_with?('B') } # => true
+    #   row.delete_if {|header, value| value.start_with?('B') } # => #<CSV::Row "Name":"Foo">
     #   row # => #<CSV::Row "Name":"Foo">
-    #   row.delete_if {|header, value| header.start_with?('B') } # => false
+    #   row.delete_if {|header, value| header.start_with?('B') } # => #<CSV::Row "Name":"Foo">
     #
     # If no block is given, returns a new Enumerator:
     #   row.delete_if # => #<Enumerator: #<CSV::Row "Name":"Foo">:delete_if>
