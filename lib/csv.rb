@@ -2570,12 +2570,11 @@ class CSV
   #
   # ---
   #
-  # Raises a parse-time exception if +converter_name+ is not the name of a built-in
+  # Raises an exception if +converter_name+ is not the name of a built-in
   # field converter:
   #   csv = CSV.open(path)
-  #   csv.convert(:nosuch) => [nil]
-  #   # Raises NoMethodError (undefined method `arity' for nil:NilClass)
-  #   csv.read
+  #   # Raises ArgumentError (unknown converter name: :nosuch (not in CSV::Converters))
+  #   csv.convert(:nosuch)
   def convert(name = nil, &converter)
     parser_fields_converter.add_converter(name, &converter)
   end
@@ -2636,12 +2635,11 @@ class CSV
   #   table.headers # => ["name", "value"]
   # ---
   #
-  # Raises a parse-time exception if +converter_name+ is not the name of a built-in
-  # field converter:
+  # Raises an exception if +converter_name+ is not the name of a built-in
+  # header converter:
   #   csv = CSV.open(path, headers: true)
+  #   # Raises ArgumentError (unknown converter name: :nosuch (not in CSV::HeaderConverters))
   #   csv.header_convert(:nosuch)
-  #   # Raises NoMethodError (undefined method `arity' for nil:NilClass)
-  #   csv.read
   def header_convert(name = nil, &converter)
     header_fields_converter.add_converter(name, &converter)
   end
