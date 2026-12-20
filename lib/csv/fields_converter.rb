@@ -29,6 +29,10 @@ class CSV
 
     def add_converter(name=nil, &converter)
       if name.nil?  # custom converter
+        if converter.nil?
+          message = "converter name or block is required"
+          raise ArgumentError, message
+        end
         @converters << converter
       else          # named converter
         combo = builtin_converters[name]
