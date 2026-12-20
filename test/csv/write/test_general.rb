@@ -21,6 +21,37 @@ module TestCSVWriteGeneral
                  generate_line(["foo", %Q[""], "baz"]))
   end
 
+  def test_quote_character_nil
+    # Fields aren't quoted even if they have separators.
+    assert_equal(%Q[foo,b,ar,,"baz"#{$INPUT_RECORD_SEPARATOR}],
+                 generate_line(["foo", "b,ar", nil, %Q["baz"]],
+                               quote_char: nil))
+  end
+
+  def test_quote_character_nil_force_quotes
+    assert_raise_with_message(ArgumentError,
+                              ":force_quotes can't be used with " +
+                              "quote_char: nil") do
+      generate_line(["foo"], quote_char: nil, force_quotes: true)
+    end
+  end
+
+  def test_quote_character_multiple_characters
+    assert_raise_with_message(ArgumentError,
+                              ":quote_char has to be nil or " +
+                              "a single character String") do
+      generate_line(["foo"], quote_char: "xx")
+    end
+  end
+
+  def test_quote_character_not_string
+    assert_raise_with_message(ArgumentError,
+                              ":quote_char has to be nil or " +
+                              "a single character String") do
+      generate_line(["foo"], quote_char: :foo)
+    end
+  end
+
   def test_quote
     assert_equal(%Q[foo,"""bar""",baz#{$INPUT_RECORD_SEPARATOR}],
                  generate_line(["foo", %Q["bar"], "baz"]))

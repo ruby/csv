@@ -31,12 +31,35 @@ Using <tt>'</tt> (single-quote):
   ary = CSV.parse(str, quote_char: quote_char)
   ary # => [["foo", "0"], ["'bar'", "1"], ["\"baz\"", "2"]]
 
+Using +nil+ (no quote character):
+  str = CSV.generate(quote_char: nil) do |csv|
+    csv << ['foo', 0]
+    csv << ['"bar"', 1]
+  end
+  str # => "foo,0\n\"bar\",1\n"
+  ary = CSV.parse(str, quote_char: nil)
+  ary # => [["foo", "0"], ["\"bar\"", "1"]]
+
+With +nil+, quote characters in fields are normal characters.
+Fields are never quoted in generating.
+So fields that have a column separator or a row separator
+generate a \String that can't be parsed back.
+Option +force_quotes+ can't be used with +nil+.
+
 ---
 
 Raises an exception if the \String length is greater than 1:
   # Raises ArgumentError (:quote_char has to be nil or a single character String)
   CSV.parse(str, quote_char: 'xx')
+  # Raises ArgumentError (:quote_char has to be nil or a single character String)
+  CSV.generate(quote_char: 'xx') {|csv| csv << ['foo'] }
 
 Raises an exception if the value is not a \String:
   # Raises ArgumentError (:quote_char has to be nil or a single character String)
   CSV.parse(str, quote_char: :foo)
+  # Raises ArgumentError (:quote_char has to be nil or a single character String)
+  CSV.generate(quote_char: :foo) {|csv| csv << ['foo'] }
+
+Raises an exception if +nil+ is used with option +force_quotes+ in generating:
+  # Raises ArgumentError (:force_quotes can't be used with quote_char: nil)
+  CSV.generate(quote_char: nil, force_quotes: true) {|csv| csv << ['foo'] }
