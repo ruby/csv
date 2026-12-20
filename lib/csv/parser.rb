@@ -357,7 +357,8 @@ class CSV
 
         begin
           chunk = input.gets(@row_separator, @chunk_size)
-        rescue EncodingError => error
+        rescue Encoding::InvalidByteSequenceError,
+               Encoding::UndefinedConversionError => error
           # trace(__method__, :encoding_error, error)
           # IO#gets with an encoding conversion drops the data before
           # the invalid data.
@@ -454,7 +455,8 @@ class CSV
           return if input.nil?
           begin
             next_chunk = input.gets(@row_separator, @chunk_size)
-          rescue EncodingError
+          rescue Encoding::InvalidByteSequenceError,
+                 Encoding::UndefinedConversionError
             # IO#gets with an encoding conversion drops the data before
             # the invalid data.
             chunk = ""

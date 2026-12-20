@@ -383,6 +383,18 @@ class TestCSVInterfaceRead < Test::Unit::TestCase
     end
   end
 
+  def test_open_encoding_converter_not_found
+    File.open(@input.path, "wb") do |file|
+      file << "a,b\n"
+    end
+    # The converter from GB1988 to UTF-8 doesn't exist.
+    assert_raise(Encoding::ConverterNotFoundError) do
+      CSV.open(@input.path, "rb:GB1988:UTF-8", row_sep: "\n") do |csv|
+        csv.shift
+      end
+    end
+  end
+
   def test_open_encoding_nonexistent
     _output, error = capture_output do
       CSV.open(@input.path, encoding: "nonexistent") do
