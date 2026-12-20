@@ -176,6 +176,8 @@ class CSV
         message = ":quote_char has to be nil or a single character String"
         raise ArgumentError, message
       end
+      # A pair of backslashes in a String#gsub replacement writes just one.
+      @quote_repetitions = @quote_character.ord == "\\".ord ? 4 : 2
     end
 
     def prepare_output
@@ -200,7 +202,8 @@ class CSV
       field = String(field)
       encoded_quote_character = @quote_character.encode(field.encoding)
       encoded_quote_character +
-        field.gsub(encoded_quote_character) {encoded_quote_character * 2} +
+        field.gsub(encoded_quote_character,
+                   encoded_quote_character * @quote_repetitions) +
         encoded_quote_character
     end
 
