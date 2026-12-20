@@ -175,6 +175,166 @@ class TestCSVInterfaceRead < Test::Unit::TestCase
     end
   end
 
+  def assert_shift_all(expected, csv)
+    actual = []
+    # Use the expected size as a limit to avoid an infinite loop.
+    expected.size.times do
+      begin
+        row = csv.shift
+        break if row.nil?
+        actual << row
+      rescue CSV::InvalidEncodingError => error
+        actual << error.message
+      end
+    end
+    actual << [:eof?, csv.eof?]
+    assert_equal(expected, actual)
+  end
+
+  def test_open_encoding_invalid_continue_in_sample
+    File.open(@input.path, "wb") do |file|
+      file << "a,b\n\xFF,1\nc,d\n"
+    end
+    CSV.open(@input.path, encoding: "UTF-8") do |csv|
+      assert_shift_all([
+                         ["a", "b"],
+                         "Invalid byte sequence in UTF-8 in line 2.",
+                         ["c", "d"],
+                         [:eof?, true],
+                       ],
+                       csv)
+    end
+  end
+
+  def test_open_encoding_invalid_continue_after_sample
+    File.open(@input.path, "wb") do |file|
+      # An escaped quote uses the robust parser.
+      file << "a,\"b\"\"c\"\n"
+      # The row separator is detected from the first 32 KiB of a File.
+      # The invalid byte is after that sample.
+      file << "x" * (32 * 1024) << "\n"
+      file << "\xFF,1\n"
+      file << "e,f\n"
+    end
+    CSV.open(@input.path, encoding: "UTF-8") do |csv|
+      assert_shift_all([
+                         ["a", "b\"c"],
+                         ["x" * (32 * 1024)],
+                         "Invalid byte sequence in UTF-8 in line 3.",
+                         ["e", "f"],
+                         [:eof?, true],
+                       ],
+                       csv)
+    end
+  end
+
+  def test_open_encoding_invalid_continue_long_line
+    # The invalid line is longer than a chunk (8 KiB).
+    File.open(@input.path, "wb") do |file|
+      file << "a,b\n"
+      file << "x" * 40000 << "\n"
+      file << "\xFF" << "x" * 10000 << "\n"
+      file << "c,d\n"
+    end
+    CSV.open(@input.path, encoding: "UTF-8") do |csv|
+      assert_shift_all([
+                         ["a", "b"],
+                         ["x" * 40000],
+                         "Invalid byte sequence in UTF-8 in line 3.",
+                         ["c", "d"],
+                         [:eof?, true],
+                       ],
+                       csv)
+    end
+  end
+
+  def test_open_encoding_invalid_continue_split_crlf
+    # The "\r\n" before the invalid line is split by the chunk size
+    # (8 KiB): "c,xxx...\r" and "\n\xFF,1\r\n".
+    value = "x" * (8192 - "c,".bytesize - "\r".bytesize)
+    File.open(@input.path, "wb") do |file|
+      file << "a,b\r\nc,#{value}\r\n\xFF,1\r\ne,f\r\n"
+    end
+    CSV.open(@input.path, encoding: "UTF-8") do |csv|
+      assert_shift_all([
+                         ["a", "b"],
+                         ["c", value],
+                         "Invalid byte sequence in UTF-8 in line 3.",
+                         ["e", "f"],
+                         [:eof?, true],
+                       ],
+                       csv)
+    end
+  end
+
+  def test_open_encoding_invalid_continue_consecutive
+    File.open(@input.path, "wb") do |file|
+      file << "a,b\n\xFF\n\xFE\nc,d\n"
+    end
+    CSV.open(@input.path, encoding: "UTF-8") do |csv|
+      assert_shift_all([
+                         ["a", "b"],
+                         "Invalid byte sequence in UTF-8 in line 2.",
+                         "Invalid byte sequence in UTF-8 in line 3.",
+                         ["c", "d"],
+                         [:eof?, true],
+                       ],
+                       csv)
+    end
+  end
+
+  def test_open_encoding_invalid_continue_last_line
+    File.open(@input.path, "wb") do |file|
+      file << "a,b\nc,d\n\xFF"
+    end
+    CSV.open(@input.path, encoding: "UTF-8") do |csv|
+      assert_shift_all([
+                         ["a", "b"],
+                         ["c", "d"],
+                         "Invalid byte sequence in UTF-8 in line 3.",
+                         [:eof?, true],
+                       ],
+                       csv)
+    end
+  end
+
+  def test_open_encoding_invalid_continue_long_line_end
+    # The invalid byte is after the first chunk (8 KiB) of the line.
+    File.open(@input.path, "wb") do |file|
+      file << "a,b\n"
+      file << "x" * 10000 << "\xFF" << "y" * 10000 << "\n"
+      file << "c,d\n"
+    end
+    CSV.open(@input.path, encoding: "UTF-8") do |csv|
+      assert_shift_all([
+                         ["a", "b"],
+                         "Invalid byte sequence in UTF-8 in line 2.",
+                         ["c", "d"],
+                         [:eof?, true],
+                       ],
+                       csv)
+    end
+  end
+
+  def test_open_encoding_invalid_continue_long_line_split_crlf
+    # The "\r\n" of the invalid line is split by the chunk size
+    # (8 KiB): "\xFFxxx...\r" and "\nc,d\r\n".
+    value = "x" * (8192 - "\xFF".bytesize - "\r".bytesize)
+    File.open(@input.path, "wb") do |file|
+      file << "a,b\r\n\xFF#{value}\r\nc,d\r\ne,f\r\n"
+    end
+    CSV.open(@input.path, encoding: "UTF-8") do |csv|
+      assert_shift_all([
+                         ["a", "b"],
+                         "Invalid byte sequence in UTF-8 in line 2.",
+                         ["c", "d"],
+                         ["e", "f"],
+                         [:eof?, true],
+                       ],
+                       csv)
+    end
+  end
+
   def test_open_encoding_nonexistent
     _output, error = capture_output do
       CSV.open(@input.path, encoding: "nonexistent") do
