@@ -42,5 +42,5 @@ See also {Custom Field Converters}[#class-CSV-label-Custom+Field+Converters]
 
 Raises an exception if the converter is not a converter name or a \Proc:
   str = 'foo,0'
-  # Raises NoMethodError (undefined method `arity' for nil:NilClass)
+  # Raises ArgumentError (unknown converter name: :foo (not in CSV::Converters))
   CSV.parse(str, converters: :foo)

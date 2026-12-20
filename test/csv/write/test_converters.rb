@@ -19,6 +19,14 @@ module TestCSVWriteConverters
                                ]))
   end
 
+  def test_name
+    # Write converters don't have built-in converters.
+    assert_raise_with_message(ArgumentError,
+                              "unknown converter name: :integer") do
+      generate_line(["a", "b", "c"], write_converters: :integer)
+    end
+  end
+
   def test_nil_value
     assert_equal(%Q[a,NaN,29\n],
                  generate_line(["a", nil, 29],

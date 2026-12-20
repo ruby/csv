@@ -2256,6 +2256,8 @@ class CSV
     else
       parsed_headers = parser.headers
       return parsed_headers if parsed_headers
+      # Headers aren't used after an invalid header row.
+      return nil unless parser.use_headers?
       raw_headers = @parser_options[:headers]
       raw_headers = nil if raw_headers == false
       raw_headers
@@ -2376,7 +2378,7 @@ class CSV
   end
 
   # :call-seq:
-  #   csv.line -> array
+  #   csv.line -> string or nil
   #
   # Returns the line most recently read:
   #   string = "foo,0\nbar,1\nbaz,2\n"
@@ -2570,12 +2572,11 @@ class CSV
   #
   # ---
   #
-  # Raises a parse-time exception if +converter_name+ is not the name of a built-in
+  # Raises an exception if +converter_name+ is not the name of a built-in
   # field converter:
   #   csv = CSV.open(path)
-  #   csv.convert(:nosuch) => [nil]
-  #   # Raises NoMethodError (undefined method `arity' for nil:NilClass)
-  #   csv.read
+  #   # Raises ArgumentError (unknown converter name: :nosuch (not in CSV::Converters))
+  #   csv.convert(:nosuch)
   def convert(name = nil, &converter)
     parser_fields_converter.add_converter(name, &converter)
   end
@@ -2636,12 +2637,11 @@ class CSV
   #   table.headers # => ["name", "value"]
   # ---
   #
-  # Raises a parse-time exception if +converter_name+ is not the name of a built-in
-  # field converter:
+  # Raises an exception if +converter_name+ is not the name of a built-in
+  # header converter:
   #   csv = CSV.open(path, headers: true)
+  #   # Raises ArgumentError (unknown converter name: :nosuch (not in CSV::HeaderConverters))
   #   csv.header_convert(:nosuch)
-  #   # Raises NoMethodError (undefined method `arity' for nil:NilClass)
-  #   csv.read
   def header_convert(name = nil, &converter)
     header_fields_converter.add_converter(name, &converter)
   end
@@ -2799,12 +2799,14 @@ class CSV
   # Raises CSV::InvalidEncodingError if a line has an invalid byte
   # sequence or the source IO can't convert a line to its internal
   # encoding. The line is skipped. So you can continue to read the next
-  # line:
+  # line. CSV#line returns an empty string after the error because the
+  # skipped line isn't kept:
   #   string = "foo,0\n\xFF,1\nbaz,2\n"
   #   csv = CSV.new(string)
   #   csv.shift # => ["foo", "0"]
   #   # Raises CSV::InvalidEncodingError (Invalid byte sequence in UTF-8 in line 2.)
   #   csv.shift
+  #   csv.line # => ""
   #   csv.shift # => ["baz", "2"]
   #
   # The parser skips only the invalid line even if the line is in a
@@ -2818,6 +2820,19 @@ class CSV
   #   # Raises CSV::MalformedCSVError (Illegal quoting in line 2.)
   #   csv.shift
   #   csv.shift # => ["baz", "2"]
+  #
+  # If the header row is invalid with <tt>headers: true</tt>, the
+  # following rows are returned as \Array objects like
+  # <tt>headers: false</tt>. CSV#header_row? is still +true+ right after
+  # the error. So you can detect that the header row is invalid:
+  #   string = "Na\"me,Value\nfoo,0\nbar,1\n"
+  #   csv = CSV.new(string, headers: true)
+  #   # Raises CSV::MalformedCSVError (Illegal quoting in line 1.)
+  #   csv.shift
+  #   csv.header_row? # => true
+  #   csv.shift # => ["foo", "0"]
+  #   csv.header_row? # => false
+  #   csv.shift # => ["bar", "1"]
   def shift
     parser.parse do |row|
       return row
