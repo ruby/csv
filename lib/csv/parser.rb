@@ -553,6 +553,14 @@ class CSV
     def parse(&block)
       return to_enum(__method__) unless block_given?
 
+      if @invalid_header_row
+        # The following rows are processed without headers. If the
+        # next row is used as the header row, the header row is wrong
+        # and the next row is lost.
+        @use_headers = false
+        @invalid_header_row = false
+      end
+
       if @return_headers and @headers and @raw_headers
         headers = Row.new(@headers, @raw_headers, true)
         if @unconverted_fields
@@ -581,6 +589,9 @@ class CSV
         message += "Please report this to https://github.com/ruby/csv/issues"
         raise MalformedCSVError.new(message, lineno)
       end
+    rescue MalformedCSVError
+      @invalid_header_row = true if header_row?
+      raise
     end
 
     def eof?
@@ -1584,7 +1595,13 @@ class CSV
       raw_row = row
       if @use_headers
         if @headers.nil?
-          @headers = adjust_headers(row, quoted_fields)
+          begin
+            @headers = adjust_headers(row, quoted_fields)
+          rescue
+            # A header converter may reject the header row.
+            @invalid_header_row = true
+            raise
+          end
           return unless @return_headers
           row = Row.new(@headers, row, true)
         else

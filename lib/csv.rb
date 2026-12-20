@@ -2256,6 +2256,8 @@ class CSV
     else
       parsed_headers = parser.headers
       return parsed_headers if parsed_headers
+      # Headers aren't used after an invalid header row.
+      return nil unless parser.use_headers?
       raw_headers = @parser_options[:headers]
       raw_headers = nil if raw_headers == false
       raw_headers
@@ -2818,6 +2820,19 @@ class CSV
   #   # Raises CSV::MalformedCSVError (Illegal quoting in line 2.)
   #   csv.shift
   #   csv.shift # => ["baz", "2"]
+  #
+  # If the header row is invalid with <tt>headers: true</tt>, the
+  # following rows are returned as \Array objects like
+  # <tt>headers: false</tt>. CSV#header_row? is still +true+ right after
+  # the error. So you can detect that the header row is invalid:
+  #   string = "Na\"me,Value\nfoo,0\nbar,1\n"
+  #   csv = CSV.new(string, headers: true)
+  #   # Raises CSV::MalformedCSVError (Illegal quoting in line 1.)
+  #   csv.shift
+  #   csv.header_row? # => true
+  #   csv.shift # => ["foo", "0"]
+  #   csv.header_row? # => false
+  #   csv.shift # => ["bar", "1"]
   def shift
     parser.parse do |row|
       return row
