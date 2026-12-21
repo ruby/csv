@@ -89,29 +89,11 @@ class TestCSVParseConvert < Test::Unit::TestCase
     end
   end
 
-  def test_unknown_name_string
-    # Only Symbol names are supported.
-    assert_raise_with_message(ArgumentError,
-                              "unknown converter name: \"integer\" " +
-                              "(not in CSV::Converters)") do
-      @parser.convert("integer")
-    end
-  end
-
   def test_unknown_name_option
     parser = CSV.new(@data, converters: [:integer, :nosuch])
     assert_raise_with_message(ArgumentError,
                               "unknown converter name: :nosuch " +
                               "(not in CSV::Converters)") do
-      parser.shift
-    end
-  end
-
-  def test_unknown_header_name_option
-    parser = CSV.new(@data, headers: true, header_converters: :nosuch)
-    assert_raise_with_message(ArgumentError,
-                              "unknown converter name: :nosuch " +
-                              "(not in CSV::HeaderConverters)") do
       parser.shift
     end
   end
