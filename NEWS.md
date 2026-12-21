@@ -1,5 +1,278 @@
 # News
 
+## 3.3.8 - 2026-12-21
+
+### Improvements
+
+  * Added Ruby's license to README and license files.
+    * GH-390
+    * GH-391
+    * Reported by gemmaro
+
+  * `CSV::Table#to_csv`: Improved performance by using one `CSV`
+    instance for all rows. The output is US-ASCII for ASCII only
+    output like `CSV.generate_lines`. It was the encoding of the
+    first `String` field in the first row. Line numbers passed to
+    `write_converters` are the real line numbers. They were always 1.
+    This is a backward incompatible change.
+    * GH-348
+    * GH-409
+    * Proposed by John W Higgins
+
+  * `CSV::Table#inspect`: Improved performance by not materializing
+    every field to count rows.
+    * GH-371
+    * Patch by Oskar Eichler
+
+  * `row_sep: :auto`: Changed to ignore CR and LF in quoted fields.
+    * GH-365
+    * GH-389
+    * GH-410
+    * GH-423
+    * Proposed by Bing Gao
+    * Reported by Sourya Singh
+
+  * Changed to continue parsing after an invalid byte sequence. The
+    parser skips only the line that has the invalid byte sequence and
+    raises `CSV::InvalidEncodingError` once. You can continue to read
+    the next line after the error. The line number in the error is the
+    record number like other `CSV::MalformedCSVError`s.
+    * GH-398
+    * GH-425
+    * GH-427
+    * GH-444
+    * Reported by orien
+
+  * Changed to continue parsing after an encoding conversion error of
+    the input IO such as `r:UTF-8:UTF-16LE`. This raises
+    `CSV::InvalidEncodingError` instead of
+    `Encoding::InvalidByteSequenceError` or
+    `Encoding::UndefinedConversionError`. This is a backward
+    incompatible change.
+    * GH-398
+    * GH-426
+    * GH-429
+    * GH-430
+    * GH-440
+    * GH-442
+    * Reported by orien
+
+  * `CSV#line`: Changed to return `""` after
+    `CSV::InvalidEncodingError`. It returned `nil` or the previous
+    line.
+    * GH-398
+    * GH-428
+    * GH-432
+    * Reported by orien
+
+  * `CSV#shift`: Improved performance for a large String input. It
+    took time proportional to the square of the number of rows.
+    * GH-436
+
+  * Changed to raise `ArgumentError` for an unknown converter name
+    by `CSV#convert`, `CSV#header_convert` or when parsing starts. It
+    raised `NoMethodError` when a field was converted. A String name
+    such as `"integer"` is also rejected. A name for `write_converters`
+    raises `ArgumentError` instead of `TypeError`. This is a backward
+    incompatible change.
+    * GH-386
+    * GH-431
+    * Reported by Kazuhiro NISHIYAMA
+
+  * Changed to raise `ArgumentError` for `nil` in a converter list such
+    as `converters: [nil]`. It raised `NoMethodError` when a field was
+    converted. This is a backward incompatible change.
+    * GH-441
+
+  * `quote_char`: Changed to validate it for generating as for
+    parsing. A String that has multiple characters such as `"xx"`
+    raises `ArgumentError`. It was accepted. This is a backward
+    incompatible change. A non String value such as `:foo` raises
+    `ArgumentError` instead of `NoMethodError`. `nil` is also accepted
+    for generating. It raised `NoMethodError`.
+    * GH-416
+    * GH-437
+    * Reported by Muhammad Abdullah
+
+  * `headers: true`: Changed to process the following rows without
+    headers after an error for the header row. The next row was used
+    as the header row silently. This is a backward incompatible
+    change.
+    * GH-382
+    * GH-434
+    * Reported by William T. Nelson
+
+  * Improved documents.
+    * GH-377
+    * GH-383
+    * GH-415
+    * GH-416
+    * GH-435
+    * Patch by Oskar Eichler
+    * Patch by Brad S.
+    * Patch by Muhammad Abdullah
+
+  * Added a benchmark for parsing with headers.
+    * GH-59
+    * GH-384
+    * Patch by Brad S.
+
+### Fixes
+
+  * Fixed a bug that a `max_field_size` error skips only the rest of
+    the physical line, not the whole record.
+    * GH-381
+    * GH-382
+    * Reported by William T. Nelson
+
+  * `CSV::Row#field`: Fixed a bug that an offset past the end doesn't
+    return `nil`.
+    * GH-366
+    * Patch by KBS
+
+  * Fixed a bug that explicitly supplied headers are yielded forever
+    when reading incrementally with `return_headers: true`.
+    * GH-368
+    * Patch by Oskar Eichler
+
+  * `CSV.instance`: Fixed a bug that a cached instance is reused for a
+    different receiver or different options.
+    * GH-369
+    * Patch by Oskar Eichler
+
+  * `force_quotes`: Fixed a bug that field names don't match symbol
+    headers.
+    * GH-370
+    * Patch by Oskar Eichler
+
+  * Fixed a bug that generated fields that have custom row separator
+    characters aren't quoted.
+    * GH-374
+    * Patch by Oskar Eichler
+
+  * `CSV::Row#delete`: Fixed a bug that a nonexistent header doesn't
+    return `nil`. It returned `[]`. This is a backward incompatible
+    change. `CSV::Table#delete` in column mode doesn't raise
+    `NoMethodError` for a nonexistent index now.
+    * GH-372
+    * GH-417
+    * Proposed by Oskar Eichler
+
+  * `CSV::Table#to_csv`: Fixed a bug that options that use headers
+    such as field names in `force_quotes` don't work. The `headers`
+    option given as an `Array` or a `String` is used for the header
+    row. It was ignored. `header_converters` are applied to the header
+    row and `write_converters` aren't applied to the header row like
+    `CSV.generate`. This is a backward incompatible change.
+    * GH-418
+
+  * Fixed a bug that `CSV::InvalidEncodingError` reports a wrong line
+    number for an invalid byte sequence in the data read for row
+    separator detection.
+    * GH-385
+    * GH-393
+    * Reported by Kazuhiro NISHIYAMA
+    * Patch by Sourya Singh
+
+  * Fixed a bug that `strip: true` with `quote_char: nil` doesn't
+    split fields.
+    * GH-392
+    * GH-419
+    * Reported by gurpreetg
+
+  * Fixed a bug that partial rows are dropped when a two-character row
+    separator crosses a chunk boundary.
+    * GH-397
+    * GH-414
+    * Reported by altruby
+    * Patch by yash
+
+  * Fixed a bug that stripping a long padded field with a string
+    `strip` option takes quadratic time.
+    * GH-396
+    * GH-407
+    * Reported by altruby
+    * Patch by Kensuke Yanase
+
+  * Fixed a bug that partial multi-character separators in unquoted
+    values are rejected.
+    * GH-107
+    * GH-388
+    * Reported by yourpalal
+    * Patch by bardrop
+
+  * Fixed a bug that an empty `row_sep` (`""` or `nil`) makes parsing
+    loop forever for data that has a new line. This raises
+    `ArgumentError` for parsing now. Data without a new line could be
+    parsed with them. This is a backward incompatible change.
+    * GH-394
+    * GH-420
+    * Reported by altruby
+
+  * Fixed a bug that the writer doesn't quote fields that have an
+    invalid byte sequence. They may have separators.
+    * GH-395
+    * GH-422
+    * Reported by altruby
+
+  * Fixed a bug that EOF isn't detected early for inputs that have
+    `eof?` but not `eof`.
+    * GH-424
+
+  * Fixed a bug that the last row has duplicated data with the robust
+    parser (`strip:` or `liberal_parsing:`) and `skip_lines:` when the
+    last line has no row separator and is longer than one chunk. This
+    also fixes duplicated data at the end of `CSV#line`.
+    * GH-438
+
+  * `skip_lines`: Fixed a bug that it doesn't work with a
+    multi-character `row_sep` such as `"|\n"` with the robust parser or
+    quoted fields.
+    * GH-439
+
+  * Fixed a bug that a backslash used as `quote_char` loses one of two
+    consecutive backslashes in generating.
+    * GH-433
+    * Patch by Langning Zhang
+
+### Thanks
+
+  * gemmaro
+
+  * John W Higgins
+
+  * Oskar Eichler
+
+  * Bing Gao
+
+  * orien
+
+  * Brad S.
+
+  * Muhammad Abdullah
+
+  * William T. Nelson
+
+  * KBS
+
+  * Kazuhiro NISHIYAMA
+
+  * Sourya Singh
+
+  * gurpreetg
+
+  * altruby
+
+  * yash
+
+  * Kensuke Yanase
+
+  * yourpalal
+
+  * bardrop
+
+  * Langning Zhang
+
 ## 3.3.7 - 2026-10-28
 
 ### Improvements
