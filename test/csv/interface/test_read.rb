@@ -440,6 +440,48 @@ class TestCSVInterfaceRead < Test::Unit::TestCase
     end
   end
 
+  def test_invalid_encoding_continue_transcode_in_sample_cr_pipe
+    IO.pipe do |input, output|
+      # Don't convert CR to LF on Windows.
+      input.binmode
+      input.set_encoding("UTF-8:ISO-8859-1")
+      output.binmode
+      # A pipe isn't seekable. There is no LF. Only this line is lost.
+      output << "a,b\rc,d\re\xFFf,g\rh,i\r"
+      output.close
+      csv = CSV.new(input)
+      assert_shift_all([
+                         ["a", "b"],
+                         ["c", "d"],
+                         "Invalid byte sequence in UTF-8 in line 3.",
+                         ["h", "i"],
+                         [:eof?, true],
+                       ],
+                       csv)
+    end
+  end
+
+  def test_invalid_encoding_continue_transcode_in_sample_quoted_cr_pipe
+    IO.pipe do |input, output|
+      # Don't convert CR to LF on Windows.
+      input.binmode
+      input.set_encoding("UTF-8:ISO-8859-1")
+      output.binmode
+      # The CR in the quoted field isn't a line ending.
+      output << "\"a\rx\",b\nc,d\ne\xFFf,g\nh,i\n"
+      output.close
+      csv = CSV.new(input)
+      assert_shift_all([
+                         ["a\rx", "b"],
+                         ["c", "d"],
+                         "Invalid byte sequence in UTF-8 in line 3.",
+                         ["h", "i"],
+                         [:eof?, true],
+                       ],
+                       csv)
+    end
+  end
+
   def test_invalid_encoding_continue_transcode_in_sample_only_invalid
     IO.pipe do |input, output|
       input.set_encoding("UTF-8:ISO-8859-1")
