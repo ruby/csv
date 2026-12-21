@@ -52,6 +52,15 @@ module TestCSVWriteGeneral
     end
   end
 
+  def test_backslash_quote_character
+    quote = "\\"
+    row = ["path#{quote * 2}name", "end"]
+    line = generate_line(row, quote_char: quote)
+    assert_equal("#{quote}path#{quote * 4}name#{quote},end#{$INPUT_RECORD_SEPARATOR}",
+                 line)
+    assert_equal(row, CSV.parse_line(line, quote_char: quote))
+  end
+
   def test_quote
     assert_equal(%Q[foo,"""bar""",baz#{$INPUT_RECORD_SEPARATOR}],
                  generate_line(["foo", %Q["bar"], "baz"]))
