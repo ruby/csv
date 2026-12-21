@@ -239,8 +239,7 @@ class CSV
           # trace(__method__, :rescan, start, buffer)
           string = @scanner.string
           if scanner == @scanner
-            keep = string.byteslice(start,
-                                    string.bytesize - @scanner.pos - start)
+            keep = string.byteslice(start..-1)
           else
             keep = string
           end
@@ -258,21 +257,12 @@ class CSV
           end
           # trace(__method__, :repos, start, buffer)
           @scanner.pos = start
-          last_scanner, last_start, last_buffer = @keeps.last
-          # Drop the last buffer when the last buffer is the same data
-          # in the last keep. If we keep it, we have duplicated data
-          # by the next keep_back.
-          if last_scanner == @scanner and
-            last_buffer and
-            last_buffer == last_scanner.string.byteslice(last_start, start)
-            @keeps.last[2] = nil
-          end
         end
         read_chunk if @scanner.eos?
       end
 
       def keep_drop
-        _, _, buffer = @keeps.pop
+        scanner, start, buffer = @keeps.pop
         # trace(__method__, :done, :empty) unless buffer
         return unless buffer
 
@@ -285,6 +275,10 @@ class CSV
         else
           last_keep[2] = buffer
         end
+        # The rest of the dropped keep is in the current scanner. The
+        # last keep must continue from it.
+        last_keep[0] = scanner
+        last_keep[1] = start
         # trace(__method__, :done)
       end
 
@@ -325,6 +319,10 @@ class CSV
             keep[2] = keep_data.dup
           end
         end
+        # The buffer has the data until the current position. The
+        # rest of the keep starts from here.
+        keep[0] = @scanner
+        keep[1] = @scanner.pos
 
         # trace(__method__, :done)
       end

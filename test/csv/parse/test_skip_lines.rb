@@ -136,6 +136,24 @@ class TestCSVParseSkipLines < Test::Unit::TestCase
                        strip: true))
   end
 
+  def test_crlf_strip_no_last_crlf_long_last_line
+    last_line = "x" * 16384
+    assert_equal([["a"], [last_line]],
+                 parse("a\r\n#{last_line}",
+                       row_sep: "\r\n",
+                       skip_lines: /^#/,
+                       strip: true))
+  end
+
+  def test_crlf_liberal_parsing_no_last_crlf_long_last_line
+    last_line = "x" * 16384
+    assert_equal([["a"], [last_line]],
+                 parse("a\r\n#{last_line}",
+                       row_sep: "\r\n",
+                       skip_lines: /^#/,
+                       liberal_parsing: true))
+  end
+
   def test_crlf_quoted_lf
     assert_equal([["\n", ""]],
                  parse("\"\n\",\"\"\r\n",
