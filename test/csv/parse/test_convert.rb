@@ -116,6 +116,21 @@ class TestCSVParseConvert < Test::Unit::TestCase
     end
   end
 
+  def test_no_converter
+    assert_raise_with_message(ArgumentError,
+                              "converter name or block is required") do
+      @parser.convert
+    end
+  end
+
+  def test_nil_option
+    parser = CSV.new(@data, converters: [:integer, nil])
+    assert_raise_with_message(ArgumentError,
+                              "converter name or block is required") do
+      parser.shift
+    end
+  end
+
   def test_builtin_custom
     @parser.convert(:numeric)
     @parser.convert(&@custom)
