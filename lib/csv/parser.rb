@@ -444,13 +444,13 @@ class CSV
       # that finish the row separator split by the previous chunk.
       def row_separator_rest_bytesize(previous_chunk, chunk)
         return 0 if previous_chunk.nil?
-        previous_chunk = previous_chunk.b
-        chunk = chunk.b
-        # Use characters not bytes to split the row separator. Bytes
-        # may split a character in an ASCII incompatible encoding.
+        # Use characters not bytes to split and compare the row
+        # separator. Bytes may split a character in an ASCII
+        # incompatible encoding. Bytes may also match a trail byte of
+        # a multibyte character such as "\x83|" in Shift_JIS.
         1.upto(@row_separator.size - 1) do |i|
-          next unless previous_chunk.end_with?(@row_separator[0, i].b)
-          rest = @row_separator[i..-1].b
+          next unless previous_chunk.end_with?(@row_separator[0, i])
+          rest = @row_separator[i..-1]
           return rest.bytesize if chunk.start_with?(rest)
         end
         0

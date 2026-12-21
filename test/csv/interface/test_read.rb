@@ -335,6 +335,25 @@ class TestCSVInterfaceRead < Test::Unit::TestCase
     end
   end
 
+  def test_open_encoding_invalid_continue_split_row_separator_in_character
+    # The invalid line is split by the chunk size (8 KiB):
+    # "\xFFxxx...\u{30DD}" and "\nb|\n". "\u{30DD}" in Shift_JIS is
+    # "\x83|". The "|" in it and the "\n" aren't a row separator.
+    character = "\u{30DD}".encode("Shift_JIS")
+    value = "x" * (8192 - "\xFF".bytesize - character.bytesize)
+    File.open(@input.path, "wb") do |file|
+      file << "\xFF" << value << character << "\nb|\nc|\n"
+    end
+    CSV.open(@input.path, encoding: "Shift_JIS", row_sep: "|\n") do |csv|
+      assert_shift_all([
+                         "Invalid byte sequence in Shift_JIS in line 1.",
+                         ["c"],
+                         [:eof?, true],
+                       ],
+                       csv)
+    end
+  end
+
   def test_open_encoding_invalid_continue_transcode
     File.open(@input.path, "wb") do |file|
       file << "a,b\n"
