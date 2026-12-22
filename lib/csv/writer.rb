@@ -198,8 +198,23 @@ class CSV
       end
     end
 
-    def quote_field(field)
+    # The separators and the quotable pattern are in @encoding, so a field
+    # in another encoding (such as UTF-8 fields written as UTF-16) can't be
+    # matched or joined with them when @encoding isn't ASCII-compatible.
+    # Transcode such fields first. ASCII-compatible encodings don't need
+    # this: the output conversion in #<< handles them.
+    def encode_field(field)
       field = String(field)
+      if @encoding and not @encoding.ascii_compatible? and
+         field.valid_encoding?
+        field.encode(@encoding)
+      else
+        field
+      end
+    end
+
+    def quote_field(field)
+      field = encode_field(field)
       encoded_quote_character = @quote_character.encode(field.encoding)
       encoded_quote_character +
         field.gsub(encoded_quote_character,
@@ -208,6 +223,8 @@ class CSV
     end
 
     def quote(field, i)
+      field = encode_field(field) unless field.nil?
+
       # Fields aren't quoted without a quote character even if they
       # have separators.
       return String(field) if @quote_character.nil?
