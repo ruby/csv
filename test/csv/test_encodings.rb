@@ -262,6 +262,20 @@ class TestCSVEncodings < Test::Unit::TestCase
     assert_equal(["foo,\u3042\n".encode(Encoding::Windows_31J), Encoding::Windows_31J], [s, s.encoding], bug9766)
   end
 
+  def test_generate_ascii_incompatible_encoding
+    # UTF-8 fields are transcoded when the output encoding isn't
+    # ASCII-compatible, instead of raising Encoding::CompatibilityError.
+    %w[UTF-16LE UTF-16BE UTF-32LE UTF-32BE].each do |encoding|
+      s = CSV.generate(encoding: encoding) do |csv|
+        csv << ["foo", "bar,baz"]
+        csv << [nil, ""]
+      end
+      expected = "foo,\"bar,baz\"\n,\"\"\n"
+      assert_equal([expected.encode(encoding), Encoding.find(encoding)],
+                   [s, s.encoding])
+    end
+  end
+
   def test_encoding_with_default_internal
     with_default_internal(Encoding::UTF_8) do
       s = CSV.generate(String.new(encoding: Encoding::Big5), encoding: Encoding::Big5) do |csv|
