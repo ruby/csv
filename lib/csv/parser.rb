@@ -853,13 +853,18 @@ class CSV
     def prepare_unquoted
       return if @quote_character.nil?
 
-      no_unquoted_values = Regexp.escape(@row_separator).encode(@encoding)
-      no_unquoted_values << @escaped_first_column_separator
+      no_unquoted_characters = @row_separator.chars
+      no_unquoted_characters << @column_separator[0]
       unless @liberal_parsing
-        no_unquoted_values << @escaped_quote_character
+        no_unquoted_characters << @quote_character
       end
+      no_unquoted_characters.uniq!
+      escaped_no_unquoted_characters =
+        no_unquoted_characters.collect do |character|
+          Regexp.escape(character).encode(@encoding)
+        end
       @unquoted_value = Regexp.new("[^".encode(@encoding) +
-                                   no_unquoted_values +
+                                   escaped_no_unquoted_characters.join +
                                    "]+".encode(@encoding))
 
       # @unquoted_value stops at these characters but they may still be
