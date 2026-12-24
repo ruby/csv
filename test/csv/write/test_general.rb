@@ -237,6 +237,37 @@ module TestCSVWriteGeneral
                                row_sep: "|"))
   end
 
+  def test_non_ascii_col_sep
+    line = generate_line([1, "b", nil, "c•d"], col_sep: "•")
+    assert_equal([%Q[1•b••"c•d"#{$INPUT_RECORD_SEPARATOR}], Encoding::UTF_8],
+                 [line, line.encoding])
+  end
+
+  def test_non_ascii_col_sep_no_string_field
+    line = generate_line([1, nil], col_sep: "•")
+    assert_equal([%Q[1•#{$INPUT_RECORD_SEPARATOR}], Encoding::UTF_8],
+                 [line, line.encoding])
+  end
+
+  def test_non_ascii_col_sep_encoding
+    col_sep = "•"
+    assert_raise(Encoding::UndefinedConversionError) do
+      generate_line(["a", "b"], col_sep: col_sep, encoding: "US-ASCII")
+    end
+  end
+
+  def test_non_ascii_row_sep
+    line = generate_line([1, "b¶"], row_sep: "¶")
+    assert_equal([%Q[1,"b¶"¶], Encoding::UTF_8],
+                 [line, line.encoding])
+  end
+
+  def test_non_ascii_quote_char
+    line = generate_line([1, "b,"], quote_char: "•")
+    assert_equal([%Q[1,•b,•#{$INPUT_RECORD_SEPARATOR}], Encoding::UTF_8],
+                 [line, line.encoding])
+  end
+
   def test_force_quotes
     assert_equal(%Q["1","b","","already ""quoted"""#{$INPUT_RECORD_SEPARATOR}],
                  generate_line([1, "b", nil, %Q{already "quoted"}],
