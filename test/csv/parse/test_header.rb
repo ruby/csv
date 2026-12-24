@@ -83,6 +83,13 @@ A,B,C
     assert_not_predicate(row, :field_row?)
   end
 
+  def test_array_of_headers_table_delete
+    headers = ["id", "name"]
+    table = CSV.parse("1,foo\n", headers: headers)
+    table.delete("id")
+    assert_equal(["id", "name"], headers)
+  end
+
   def test_csv_header_string
     # activate headers
     csv = nil

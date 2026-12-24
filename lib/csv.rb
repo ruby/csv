@@ -2726,7 +2726,7 @@ class CSV
   def read
     rows = to_a
     if parser.use_headers?
-      Table.new(rows, headers: parser.headers)
+      Table.new(rows, headers: parser.headers.dup)
     else
       rows
     end
