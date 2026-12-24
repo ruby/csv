@@ -237,6 +237,12 @@ module TestCSVWriteGeneral
                                row_sep: "|"))
   end
 
+  def test_non_ascii_col_sep_encoding
+    assert_raise(Encoding::UndefinedConversionError) do
+      generate_line(["a"], col_sep: "\u2022", encoding: "US-ASCII")
+    end
+  end
+
   def test_force_quotes
     assert_equal(%Q["1","b","","already ""quoted"""#{$INPUT_RECORD_SEPARATOR}],
                  generate_line([1, "b", nil, %Q{already "quoted"}],

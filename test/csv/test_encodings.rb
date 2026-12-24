@@ -226,6 +226,12 @@ class TestCSVEncodings < Test::Unit::TestCase
     end
   end
 
+  def test_generate_line_non_ascii_col_sep_in_field_encoding
+    line = CSV.generate_line(["\u3044".encode("Shift_JIS"), "b"],
+                             col_sep: "\u3042")
+    assert_equal("\u3044\u3042b\n".encode("Shift_JIS"), line)
+  end
+
   def test_encoding_is_upgraded_during_writing_as_needed
     data = ["foo".force_encoding("US-ASCII"), "\u3042"]
     assert_equal("US-ASCII", data.first.encoding.name)

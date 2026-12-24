@@ -67,11 +67,28 @@ class CSV
 
     private
     def prepare
-      @encoding = @options[:encoding]
-
+      prepare_encoding
       prepare_header
       prepare_format
       prepare_output
+    end
+
+    def prepare_encoding
+      @encoding = @options[:encoding]
+      return if @encoding != Encoding::US_ASCII
+      return if @options[:force_encoding]
+
+      [
+        @options[:column_separator],
+        @options[:row_separator],
+        @options[:quote_character],
+      ].each do |separator|
+        separator = separator.to_s
+        next if separator.ascii_only?
+        next unless separator.encoding.ascii_compatible?
+        @encoding = separator.encoding
+        break
+      end
     end
 
     def prepare_header

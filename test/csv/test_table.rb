@@ -436,6 +436,13 @@ A,"B",C
                  [csv, csv.encoding])
   end
 
+  def test_to_csv_non_ascii_col_sep
+    table = CSV.parse("A,B\n1,2\n", headers: true)
+    csv = table.to_csv(col_sep: "\u2022")
+    assert_equal(["A\u2022B\n1\u20222\n", Encoding::UTF_8],
+                 [csv, csv.encoding])
+  end
+
   def test_to_csv_empty_without_headers
     table = CSV::Table.new([])
     csv = table.to_csv(write_headers: false)
