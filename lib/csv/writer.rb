@@ -78,8 +78,6 @@ class CSV
       return if @encoding != Encoding::US_ASCII
       return if @options[:force_encoding]
 
-      # A new output such as the one of CSV.generate is US-ASCII until it
-      # has a non ASCII field. Non ASCII separators must also change it.
       [
         @options[:column_separator],
         @options[:row_separator],
