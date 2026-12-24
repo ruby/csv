@@ -692,6 +692,69 @@ A
     CSV
   end
 
+  def test_delete_if_column_duplicated_headers
+    table = CSV.parse(<<-CSV, headers: true)
+a,a,,,b
+1,2,,4,5
+11,12,,14,15
+    CSV
+    table.by_col!
+
+    yielded_columns = []
+    table.delete_if do |header, values|
+      yielded_columns << [header, values]
+      header == "b" or values.all?(&:nil?) or values.include?("2")
+    end
+    assert_equal([
+                   ["a", ["1", "11"]],
+                   ["a", ["2", "12"]],
+                   [nil, [nil, nil]],
+                   [nil, ["4", "14"]],
+                   ["b", ["5", "15"]],
+                 ],
+                 yielded_columns)
+    assert_equal(<<-CSV, table.to_csv)
+a,
+1,4
+11,14
+    CSV
+  end
+
+  def test_delete_if_column_duplicated_headers_all
+    table = CSV.parse("a,b,a\n1,2,3\n", headers: true)
+    table.by_col!
+    table.delete_if {|header, _| header == "a"}
+    assert_equal("b\n2\n", table.to_csv)
+  end
+
+  def test_delete_if_column_duplicated_headers_only
+    table = CSV::Table.new([], headers: %w[a b a])
+    table.by_col!
+    i = -1
+    table.delete_if {(i += 1) == 2}
+    assert_equal(%w[a b], table.headers)
+  end
+
+  def test_delete_if_column_different_header_order
+    table = CSV::Table.new([
+                             CSV::Row.new(%w[a b c], [1, 2, 3]),
+                             CSV::Row.new(%w[c a], [6, 4]),
+                           ])
+    table.by_col!
+    yielded_columns = []
+    table.delete_if do |header, values|
+      yielded_columns << [header, values]
+      header == "c"
+    end
+    assert_equal([
+                   ["a", [1, 4]],
+                   ["b", [2, nil]],
+                   ["c", [3, 6]],
+                 ],
+                 yielded_columns)
+    assert_equal([[1, 2], [4]], table.by_row.collect(&:fields))
+  end
+
   def test_delete_headers_only
     ###################
     ### Column Mode ###

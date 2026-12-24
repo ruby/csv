@@ -908,8 +908,25 @@ class CSV
       if @mode == :row or @mode == :col_or_row  # by index
         @table.delete_if(&block)
       else                                      # by header
+        kept_headers = []
         headers.each do |header|
-          delete(header) if yield([header, self[header]])
+          # Skip kept columns that have the same header.
+          n_skips = kept_headers.count(header)
+          values = @table.map do |row|
+            row[header, minimum_index(row, header, n_skips)]
+          end
+          if yield([header, values])
+            if @table.empty?
+              @headers.delete_at(kept_headers.size)
+            else
+              @table.each do |row|
+                row.delete(header, minimum_index(row, header, n_skips))
+              end
+              @headers.replace(@table.first.headers)
+            end
+          else
+            kept_headers << header
+          end
         end
       end
 
@@ -1122,6 +1139,20 @@ class CSV
       summary = to_csv(limit: 5)
       inspected << "\n" << summary if summary.encoding.ascii_compatible?
       inspected
+    end
+
+    private
+
+    # Returns the index in +row+ just after the first +n_skips+ fields that
+    # have +header+.
+    def minimum_index(row, header, n_skips)
+      index = 0
+      n_skips.times do
+        header_index = row.index(header, index)
+        return row.size if header_index.nil?
+        index = header_index + 1
+      end
+      index
     end
   end
 end
