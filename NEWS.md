@@ -1,5 +1,45 @@
 # News
 
+## 3.4.0 - 2026-12-24
+
+### Improvements
+
+  * `CSV.generate`, `CSV.generate_lines` and `CSV.generate_line`:
+    Added support for non-ASCII `col_sep`, `row_sep` and
+    `quote_char` without the `encoding` option. `CSV.generate` and
+    `CSV.generate_lines` raised `Encoding::UndefinedConversionError`.
+    `CSV.generate_line` raised it without `String` fields.
+    * GH-458
+    * Patch by Vikash Agarwal
+
+### Fixes
+
+  * `CSV.filter`: Fixed a bug that the headers are passed to the
+    block twice, as an `Array` and as the header row, and written
+    twice with `headers: true`, `return_headers: true` and
+    `write_headers: true`. This was introduced in 3.1.8.
+    * GH-456
+    * Patch by Wahid Rizka Fathurrohman
+
+  * `CSV::Table#to_csv`: Fixed a bug that
+    `Encoding::UndefinedConversionError` is raised for a non-ASCII
+    `col_sep`, `row_sep` or `quote_char`. This was introduced in 3.3.8.
+    * GH-458
+    * Patch by Vikash Agarwal
+
+  * `CSV::Table#[]=` and `CSV::Table#delete`: Fixed a bug that they
+    change `CSV#headers` with `headers: true` and the `headers` `Array`
+    given to `CSV.parse` and so on. The latter was introduced in 3.0.2.
+    * GH-457
+    * GH-460
+    * Reported by Wahid Rizka Fathurrohman
+
+### Thanks
+
+  * Vikash Agarwal
+
+  * Wahid Rizka Fathurrohman
+
 ## 3.3.9 - 2026-12-24
 
 ### Fixes
