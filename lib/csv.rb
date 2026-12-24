@@ -1292,6 +1292,7 @@ class CSV
       # process headers
       need_manual_header_output =
         (in_options[:headers] and
+         not in_options[:return_headers] and
          out_options[:headers] == true and
          out_options[:write_headers])
       if need_manual_header_output

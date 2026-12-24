@@ -68,6 +68,20 @@ bazX,3
     CSV
   end
 
+  def test_filter_headers_true_return_headers_write_headers
+    input = <<-CSV.freeze
+Name,Value
+foo,0
+    CSV
+    output = ""
+    CSV.filter(input, output,
+               headers: true,
+               return_headers: true,
+               out_write_headers: true) do |row|
+    end
+    assert_equal(input, output)
+  end
+
   def test_filter_headers_array_write_headers
     input = <<-CSV.freeze
 foo,0
