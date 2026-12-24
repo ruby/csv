@@ -1,5 +1,31 @@
 # News
 
+## 3.3.9 - 2026-12-24
+
+### Fixes
+
+  * Fixed a bug that a "character class has duplicated range" warning
+    is emitted with `$VERBOSE = true`. This was introduced in 3.3.8
+    for the default options for generating.
+    * GH-448
+    * GH-449
+    * Reported by gdtrfb55
+
+  * Fixed a bug that `"&&"` in `col_sep` breaks generating and
+    `"&&"` in `row_sep` breaks generating and parsing. For example,
+    fields that have a new line aren't quoted with `row_sep: "&&"`
+    since 3.3.8.
+    * GH-449
+
+  * Fixed a bug that "instance variable ... not initialized" warnings
+    are emitted with `$VERBOSE = true` on Ruby 2.5, 2.6 and 2.7. This
+    was introduced in 3.3.8.
+    * GH-450
+
+### Thanks
+
+  * gdtrfb55
+
 ## 3.3.8 - 2026-12-21
 
 ### Improvements
