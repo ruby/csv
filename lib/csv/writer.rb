@@ -157,6 +157,9 @@ class CSV
         @force_quotes = false
       end
       if @quote_character and not @force_quotes
+        @quotable_pattern = default_quotable_pattern
+      end
+      if @quote_character and not @force_quotes and @quotable_pattern.nil?
         quotable_characters = [
           "\r".encode(@encoding),
           "\n".encode(@encoding),
@@ -172,6 +175,32 @@ class CSV
                      "]".encode(@encoding))
       end
       @quote_empty = @options.fetch(:quote_empty, true)
+    end
+
+    DEFAULT_QUOTABLE_PATTERN = /[\r\n,"]/
+    private_constant :DEFAULT_QUOTABLE_PATTERN
+    DEFAULT_TAB_QUOTABLE_PATTERN = /[\r\n\t"]/
+    private_constant :DEFAULT_TAB_QUOTABLE_PATTERN
+
+    # prepare_format builds the same pattern for the common separators.
+    # Use a built pattern for them instead of building it for each writer.
+    def default_quotable_pattern
+      return nil unless @quote_character == "\""
+      case @column_separator
+      when ","
+        pattern = DEFAULT_QUOTABLE_PATTERN
+      when "\t"
+        pattern = DEFAULT_TAB_QUOTABLE_PATTERN
+      else
+        return nil
+      end
+      case @row_separator
+      when "\n", "\r\n", "\r"
+      else
+        return nil
+      end
+      return nil unless @encoding.ascii_compatible?
+      pattern
     end
 
     def prepare_quote_character
