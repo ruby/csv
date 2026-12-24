@@ -157,11 +157,18 @@ class CSV
         @force_quotes = false
       end
       if @quote_character and not @force_quotes
+        quotable_characters = [
+          "\r".encode(@encoding),
+          "\n".encode(@encoding),
+          *@column_separator.chars,
+          *@row_separator.chars,
+          @quote_character,
+        ].uniq
+        escaped_quotable_characters =
+          quotable_characters.collect {|character| Regexp.escape(character)}
         @quotable_pattern =
-          Regexp.new("[\r\n".encode(@encoding) +
-                     Regexp.escape(@column_separator) +
-                     Regexp.escape(@row_separator) +
-                     Regexp.escape(@quote_character) +
+          Regexp.new("[".encode(@encoding) +
+                     escaped_quotable_characters.join +
                      "]".encode(@encoding))
       end
       @quote_empty = @options.fetch(:quote_empty, true)
