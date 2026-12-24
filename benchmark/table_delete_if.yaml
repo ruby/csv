@@ -1,0 +1,33 @@
+loop_count: 100
+contexts:
+  - gems:
+      csv: 3.3.0
+  - name: "master"
+    prelude: |
+      $LOAD_PATH.unshift(File.expand_path("lib"))
+      require "csv"
+prelude: |-
+  n_columns = Integer(ENV.fetch("N_COLUMNS", "50"), 10)
+  n_rows = Integer(ENV.fetch("N_ROWS", "100"), 10)
+  fields = ["AAAAA"] * n_columns
+  build_table = lambda do |headers|
+    rows = n_rows.times.collect do
+      CSV::Row.new(headers, fields)
+    end
+    CSV::Table.new(rows).by_col!
+  end
+  unique_headers = n_columns.times.collect do |i|
+    "header#{i}"
+  end
+  nil_headers = ["header0"] + [nil] * (n_columns - 1)
+  unique_table = build_table.call(unique_headers)
+  nil_table = build_table.call(nil_headers)
+benchmark:
+  "unique headers: keep all": |-
+    unique_table.delete_if {false}
+  "nil headers: keep all": |-
+    nil_table.delete_if {false}
+  "unique headers: delete all": |-
+    build_table.call(unique_headers).delete_if {true}
+  "nil headers: delete all": |-
+    build_table.call(nil_headers).delete_if {true}

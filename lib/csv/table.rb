@@ -908,8 +908,32 @@ class CSV
       if @mode == :row or @mode == :col_or_row  # by index
         @table.delete_if(&block)
       else                                      # by header
-        headers.each do |header|
-          delete(header) if yield([header, self[header]])
+        table_headers = headers
+        # We can use the column position when all rows have the headers
+        # of the table in the same order.
+        same_order = @table.all? do |row|
+          row.headers.first(table_headers.size) == table_headers
+        end
+        kept_headers = []
+        table_headers.each do |header|
+          position = kept_headers.size
+          # Skip kept columns that have the same header.
+          n_skips = kept_headers.count(header) unless same_order
+          values = @table.map do |row|
+            row[header, same_order ? position : minimum_index(row, header, n_skips)]
+          end
+          if yield([header, values])
+            if @table.empty?
+              @headers.delete_at(position)
+            else
+              @table.each do |row|
+                row.delete(header, same_order ? position : minimum_index(row, header, n_skips))
+              end
+              @headers.replace(@table.first.headers)
+            end
+          else
+            kept_headers << header
+          end
         end
       end
 
@@ -1122,6 +1146,17 @@ class CSV
       summary = to_csv(limit: 5)
       inspected << "\n" << summary if summary.encoding.ascii_compatible?
       inspected
+    end
+
+    private
+
+    # Returns the index in +row+ to start looking for +header+ from to
+    # skip the first +n_skips+ fields with the same header.
+    def minimum_index(row, header, n_skips)
+      return 0 if n_skips.zero?
+      headers = row.headers
+      indexes = headers.each_index.select {|i| headers[i] == header}
+      indexes[n_skips] || headers.size
     end
   end
 end
