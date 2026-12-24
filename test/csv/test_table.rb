@@ -71,6 +71,15 @@ class TestCSVTable < Test::Unit::TestCase
     assert_equal(["A", "B", "C"], table.headers)
   end
 
+  def test_headers_frozen
+    headers = ["A", "B"].freeze
+    table = CSV::Table.new([CSV::Row.new(headers, ["a", "b"])],
+                           headers: headers)
+    table["C"] = ["c"]
+    table.delete("A")
+    assert_equal([["B", "C"], ["b", "c"]], table.to_a)
+  end
+
   def test_index
     ##################
     ### Mixed Mode ###

@@ -198,7 +198,8 @@ class CSV
     #   CSV::Table.new([:foo])
     def initialize(array_of_rows, headers: nil)
       @table = array_of_rows
-      @headers = headers
+      # #[]= and #delete change @headers, so don't use the given one
+      @headers = headers&.dup
       unless @headers
         if @table.empty?
           @headers = []

@@ -83,6 +83,17 @@ A,B,C
     assert_not_predicate(row, :field_row?)
   end
 
+  def test_array_of_headers_reuse
+    headers = ["id", "name"]
+    names = ["1,foo\n", "2,bar\n"].collect do |data|
+      table = CSV.parse(data, headers: headers)
+      table.delete("id")
+      table["name"]
+    end
+    assert_equal([[["foo"], ["bar"]], ["id", "name"]],
+                 [names, headers])
+  end
+
   def test_csv_header_string
     # activate headers
     csv = nil
