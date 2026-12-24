@@ -1289,9 +1289,10 @@ class CSV
       input  = new(input  || ARGF, **in_options)
       output = new(output || $stdout, **out_options)
 
-      # process headers
+      # process headers (with return_headers: true, they're the first row)
       need_manual_header_output =
         (in_options[:headers] and
+         not in_options[:return_headers] and
          out_options[:headers] == true and
          out_options[:write_headers])
       if need_manual_header_output
