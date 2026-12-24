@@ -120,6 +120,7 @@ class CSV
         @last_scanner = @inputs.empty?
         @keeps = []
         @need_chunk = false
+        @scanner = nil
         read_chunk
       end
 
@@ -1117,6 +1118,7 @@ class CSV
 
     def prepare_header
       @return_headers = @options[:return_headers]
+      @invalid_header_row = false
 
       headers = @options[:headers]
       case headers
