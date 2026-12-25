@@ -354,6 +354,43 @@ class TestCSVInterfaceRead < Test::Unit::TestCase
     end
   end
 
+  def test_open_encoding_invalid_continue_split_repeating_row_separator
+    # The "---" of the invalid line is split by the chunk size (8 KiB):
+    # "\xFFxxx...--" and "--c,d---". The second "-" in the next chunk
+    # belongs to the next row ("-c,d---"), not the row separator.
+    value = "x" * (8192 - "\xFF".bytesize - "--".bytesize)
+    File.open(@input.path, "wb") do |file|
+      file << "\xFF" << value << "----c,d---"
+    end
+    CSV.open(@input.path, encoding: "UTF-8", row_sep: "---") do |csv|
+      assert_shift_all([
+                         "Invalid byte sequence in UTF-8 in line 1.",
+                         ["-c", "d"],
+                         [:eof?, true],
+                       ],
+                       csv)
+    end
+  end
+
+  def test_open_encoding_invalid_continue_split_repeating_row_separator_before_invalid
+    # The "---" of the valid line is split by the chunk size (8 KiB):
+    # "a,xxx...--" and "--\xFF---c,d---". The second "-" in the next
+    # chunk belongs to the invalid line ("-\xFF---"), not the valid line.
+    value = "x" * (8192 - "a,".bytesize - "--".bytesize)
+    File.open(@input.path, "wb") do |file|
+      file << "a," << value << "----\xFF---c,d---"
+    end
+    CSV.open(@input.path, encoding: "UTF-8", row_sep: "---") do |csv|
+      assert_shift_all([
+                         ["a", value],
+                         "Invalid byte sequence in UTF-8 in line 2.",
+                         ["c", "d"],
+                         [:eof?, true],
+                       ],
+                       csv)
+    end
+  end
+
   def test_open_encoding_invalid_continue_transcode
     File.open(@input.path, "wb") do |file|
       file << "a,b\n"
