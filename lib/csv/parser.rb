@@ -121,6 +121,7 @@ class CSV
         @keeps = []
         @need_chunk = false
         @scanner = nil
+        @previous_chunk = nil
         read_chunk
       end
 
@@ -129,32 +130,31 @@ class CSV
         buffer = nil
         input = @scanner.rest
         position = @scanner.pos
-        offset = 0
         n_row_separator_chars = row_separator.size
         # trace(__method__, :start, input)
         while true
           input.each_line(row_separator) do |line|
-            if buffer
-              if n_row_separator_chars == 2 and
-                buffer.end_with?(row_separator[0]) and
-                line.start_with?(row_separator[1])
-                buffer << line[0]
-                line = line[1..-1]
-                position += buffer.bytesize + offset
+            if buffer and n_row_separator_chars > 1
+              n_bytes = row_separator_rest_bytesize(buffer,
+                                                    line,
+                                                    row_separator)
+              unless n_bytes.zero?
+                buffer << line.byteslice(0, n_bytes)
+                line = line.byteslice(n_bytes..-1)
+                position += n_bytes
                 @scanner.pos = position
-                offset = 0
                 yield(buffer)
                 buffer = nil
                 next if line.empty?
-              else
-                buffer << line
-                line = buffer
-                buffer = nil
               end
             end
-            position += line.bytesize + offset
+            position += line.bytesize
             @scanner.pos = position
-            offset = 0
+            if buffer
+              buffer << line
+              line = buffer
+              buffer = nil
+            end
             if line.end_with?(row_separator)
               yield(line)
             else
@@ -164,7 +164,6 @@ class CSV
           break unless read_needed_chunk
           input = @scanner.rest
           position = @scanner.pos
-          offset = -buffer.bytesize if buffer
         end
         yield(buffer) if buffer
       end
@@ -249,6 +248,7 @@ class CSV
             @last_scanner = false
           end
           @scanner = StringScanner.new(buffer)
+          @previous_chunk = buffer
         else
           if @scanner != scanner
             message = "scanners are different but no buffer: "
@@ -258,6 +258,7 @@ class CSV
           end
           # trace(__method__, :repos, start, buffer)
           @scanner.pos = start
+          @previous_chunk = @scanner.string
         end
         read_chunk if @scanner.eos?
       end
@@ -356,6 +357,7 @@ class CSV
           if string.valid_encoding?
             # trace(__method__, :stringio, string)
             @scanner = StringScanner.new(string)
+            @previous_chunk = keep_row_separator_prefix(@previous_chunk, string)
             @inputs.shift
             @last_scanner = @inputs.empty?
             return true
@@ -378,13 +380,21 @@ class CSV
           if chunk.valid_encoding?
             # trace(__method__, :chunk, chunk)
             @scanner = StringScanner.new(chunk)
+            @previous_chunk = keep_row_separator_prefix(@previous_chunk, chunk)
             if Parser.eof?(input)
               @inputs.shift
               @last_scanner = @inputs.empty?
             end
           else
             # trace(__method__, :invalid_chunk, chunk)
-            n_bytes = row_separator_rest_bytesize(@scanner&.string, chunk)
+            if @previous_chunk and
+               @row_separator and
+               not @previous_chunk.end_with?(@row_separator)
+              n_bytes = row_separator_rest_bytesize(@previous_chunk, chunk)
+            else
+              n_bytes = 0
+            end
+            @previous_chunk = nil
             if n_bytes.zero?
               skip_invalid_line(chunk)
             else
@@ -401,6 +411,7 @@ class CSV
         else
           # trace(__method__, :no_chunk)
           @scanner = StringScanner.new("".encode(@encoding))
+          @previous_chunk = nil
           @inputs.shift
           @last_scanner = @inputs.empty?
           if @last_scanner
@@ -430,6 +441,7 @@ class CSV
       # Uses an empty chunk until the parser needs more data.
       def use_empty_chunk
         @scanner = StringScanner.new("".encode(@encoding))
+        @previous_chunk = nil
         @need_chunk = true
       end
 
@@ -443,18 +455,46 @@ class CSV
 
       # Returns the number of bytes at the start of the given chunk
       # that finish the row separator split by the previous chunk.
-      def row_separator_rest_bytesize(previous_chunk, chunk)
-        return 0 if previous_chunk.nil?
+      def row_separator_rest_bytesize(previous_chunk,
+                                      chunk,
+                                      row_separator=@row_separator)
+        return 0 if previous_chunk.nil? or previous_chunk.empty? or row_separator.nil?
         # Use characters not bytes to split and compare the row
         # separator. Bytes may split a character in an ASCII
         # incompatible encoding. Bytes may also match a trail byte of
         # a multibyte character such as "\x83|" in Shift_JIS.
-        1.upto(@row_separator.size - 1) do |i|
-          next unless previous_chunk.end_with?(@row_separator[0, i])
-          rest = @row_separator[i..-1]
+        # Search from the longest prefix so that a repeating row
+        # separator such as "---" matches at the earliest position.
+        (row_separator.size - 1).downto(1) do |i|
+          next unless previous_chunk.end_with?(row_separator[0, i])
+          rest = row_separator[i..-1]
           return rest.bytesize if chunk.start_with?(rest)
         end
         0
+      end
+
+      # Retains enough of previous_chunk and chunk to detect a
+      # multi-character row separator split across more than two chunks.
+      def keep_row_separator_prefix(previous_chunk, chunk)
+        return chunk if @row_separator.nil?
+        max_prefix_size = @row_separator.size - 1
+        return chunk if max_prefix_size <= 1
+        return chunk if previous_chunk.nil? or previous_chunk.empty?
+        return chunk if previous_chunk.end_with?(@row_separator)
+        return chunk if chunk.size >= max_prefix_size
+
+        if previous_chunk.size > max_prefix_size
+          tail = previous_chunk[-max_prefix_size..-1]
+        else
+          tail = previous_chunk
+        end
+        combined = tail + chunk
+        separator_index = combined.index(@row_separator)
+        if separator_index and separator_index + @row_separator.size < combined.size
+          combined[(separator_index + @row_separator.size)..-1]
+        else
+          combined
+        end
       end
 
       # Skips the rest of the line that has the given chunk.
@@ -466,7 +506,7 @@ class CSV
             # IO#gets raised this while the parser read samples. The
             # line has another invalid data after the dropped data.
             @inputs.shift
-            chunk = ""
+            chunk = "".encode(@encoding)
             next
           end
           begin
@@ -475,7 +515,7 @@ class CSV
                  Encoding::UndefinedConversionError
             # IO#gets with an encoding conversion drops the data before
             # the invalid data.
-            chunk = ""
+            chunk = "".encode(@encoding)
             next
           end
           if next_chunk.nil?
@@ -491,7 +531,7 @@ class CSV
             end
             return
           end
-          chunk = next_chunk
+          chunk = keep_row_separator_prefix(chunk, next_chunk)
         end
       end
     end

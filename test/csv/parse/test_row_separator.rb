@@ -33,4 +33,34 @@ class TestCSVParseRowSeparator < Test::Unit::TestCase
                    CSV.parse(%Q{a||b,""""|\nc,d|||\n}, row_sep: "|\n"))
     end
   end
+
+  def test_multiple_characters_three_characters_over_chunks
+    long_value = "x" * 8189
+    Tempfile.open(["csv-", ".csv"], binmode: true) do |file|
+      file.write("a,#{long_value}ENDc,dEND")
+      file.rewind
+      assert_equal([["a", long_value], ["c", "d"]],
+                   CSV.parse(file, row_sep: "END"))
+    end
+  end
+
+  def test_multiple_characters_no_quote_over_chunks
+    long_value = "x" * 8189
+    Tempfile.open(["csv-", ".csv"], binmode: true) do |file|
+      file.write("a,#{long_value}\r\n\r\nc,d\r\n\r\n")
+      file.rewind
+      assert_equal([["a", long_value], ["c", "d"]],
+                   CSV.parse(file, row_sep: "\r\n\r\n", quote_char: nil))
+    end
+  end
+
+  def test_multiple_characters_repeating_over_chunks
+    long_value = "x" * 8188
+    Tempfile.open(["csv-", ".csv"], binmode: true) do |file|
+      file.write("a,#{long_value}----c,d---")
+      file.rewind
+      assert_equal([["a", long_value], ["-c", "d"]],
+                   CSV.parse(file, row_sep: "---"))
+    end
+  end
 end
