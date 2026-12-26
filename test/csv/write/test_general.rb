@@ -237,6 +237,21 @@ module TestCSVWriteGeneral
                                row_sep: "|"))
   end
 
+  def test_non_ascii_quote_character
+    assert_equal("\u00fe1\u00fe,\u00fe\u00fe,\u00fea\u00fe#{$INPUT_RECORD_SEPARATOR}",
+                 generate_line([1, nil, "a"],
+                               quote_char: "\u00fe",
+                               force_quotes: true))
+  end
+
+  def test_non_ascii_quote_character_iso_8859_1
+    line = generate_line(["\u00e9".encode("ISO-8859-1")],
+                         quote_char: "\u00fe",
+                         force_quotes: true)
+    assert_equal("\u00fe\u00e9\u00fe#{$INPUT_RECORD_SEPARATOR}",
+                 line.encode("UTF-8"))
+  end
+
   def test_non_ascii_col_sep_encoding
     assert_raise(Encoding::UndefinedConversionError) do
       generate_line(["a"], col_sep: "\u2022", encoding: "US-ASCII")
