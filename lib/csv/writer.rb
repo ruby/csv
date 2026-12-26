@@ -224,7 +224,13 @@ class CSV
 
     def quote_field(field)
       field = String(field)
-      encoded_quote_character = @quote_character.encode(field.encoding)
+      if field.encoding == Encoding::US_ASCII
+        # nil, numbers and so on are US-ASCII. They are compatible with
+        # a non ASCII quote character as is.
+        encoded_quote_character = @quote_character
+      else
+        encoded_quote_character = @quote_character.encode(field.encoding)
+      end
       encoded_quote_character +
         field.gsub(encoded_quote_character,
                    encoded_quote_character * @quote_repetitions) +
