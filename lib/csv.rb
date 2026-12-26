@@ -523,9 +523,9 @@ require_relative "csv/writer"
 # - <tt>:integer</tt>: converts each \String-embedded integer into a true \Integer.
 # - <tt>:float</tt>: converts each \String-embedded float into a true \Float.
 # - <tt>:date</tt>: converts each \String-embedded date into a true \Date.
-# - <tt>:date_time</tt>: converts each \String-embedded date-time into a true \DateTime
-# - <tt>:time</tt>: converts each \String-embedded time into a true \Time
-# .
+# - <tt>:date_time</tt>: converts each \String-embedded date-time into a true \DateTime.
+# - <tt>:time</tt>: converts each \String-embedded time into a true \Time.
+#
 # This example creates a converter proc, then stores it:
 #   strip_converter = proc {|field| field.strip }
 #   CSV::Converters[:strip] = strip_converter
@@ -1317,7 +1317,7 @@ class CSV
 
     #
     # :call-seq:
-    #   foreach(path_or_io, mode='r', **options) {|row| ... )
+    #   foreach(path_or_io, mode='r', **options) {|row| ... }
     #   foreach(path_or_io, mode='r', **options) -> new_enumerator
     #
     # Calls the block with each row read from source +path_or_io+.
@@ -1493,7 +1493,7 @@ class CSV
     # Argument +ary+ must be an \Array.
     #
     # Special options:
-    # * Option <tt>:row_sep</tt> defaults to <tt>"\n"> on Ruby 3.0 or later
+    # * Option <tt>:row_sep</tt> defaults to <tt>"\n"</tt> on Ruby 3.0 or later
     #   and <tt>$INPUT_RECORD_SEPARATOR</tt> (<tt>$/</tt>) otherwise.:
     #     $INPUT_RECORD_SEPARATOR # => "\n"
     # * This method accepts an additional option, <tt>:encoding</tt>, which sets the base
@@ -2624,7 +2624,7 @@ class CSV
   # Output:
   #   ["Name", #<struct CSV::FieldInfo index=0, line=1, header=nil>]
   #   ["Value", #<struct CSV::FieldInfo index=1, line=1, header=nil>]
-
+  #
   # The block need not return a \String object:
   #   csv = CSV.open(path, headers: true)
   #   csv.header_convert {|header, field_info| header.to_sym }
