@@ -122,6 +122,17 @@ class TestCSVRow < Test::Unit::TestCase
     assert_equal(false, @row.key?('foo'))
   end
 
+  def test_set_field_with_duplicate_headers
+    row = CSV::Row.new(["name", "name", nil], [nil, "second", nil])
+    row["name"] = "first"
+    row[nil] = "unnamed"
+    assert_equal(["first", "second", "unnamed"], row.fields)
+
+    row["name", 1] = "updated"
+    row["name", 2] = "appended"
+    assert_equal(["first", "updated", "unnamed", "appended"], row.fields)
+  end
+
   def test_set_field
     # set field by name
     assert_equal(100, @row["A"] = 100)
