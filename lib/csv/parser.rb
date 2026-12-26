@@ -7,17 +7,15 @@ require_relative "row"
 require_relative "table"
 
 class CSV
+  # A CSV::Parser is m17n aware. The parser works in the Encoding of the IO
+  # or String object being read from or written to. Your data is never transcoded
+  # (unless you ask Ruby to transcode it for you) and will literally be parsed in
+  # the Encoding it is in. Thus CSV will return Arrays or Rows of Strings in the
+  # Encoding of your data. This is accomplished by transcoding the parser itself
+  # into your Encoding.
+  #
   # Note: Don't use this class directly. This is an internal class.
   class Parser
-    #
-    # A CSV::Parser is m17n aware. The parser works in the Encoding of the IO
-    # or String object being read from or written to. Your data is never transcoded
-    # (unless you ask Ruby to transcode it for you) and will literally be parsed in
-    # the Encoding it is in. Thus CSV will return Arrays or Rows of Strings in the
-    # Encoding of your data. This is accomplished by transcoding the parser itself
-    # into your Encoding.
-    #
-
     class << self
       ARGF_OBJECT_ID = ARGF.object_id
       # Convenient method to check whether the give input reached EOF
@@ -803,7 +801,7 @@ class CSV
 
     # This method verifies that there are no (obvious) ambiguities with the
     # provided +col_sep+ and +strip+ parsing options. For example, if +col_sep+
-    # and +strip+ were both equal to +\t+, then there would be no clear way to
+    # and +strip+ were both equal to <tt>"\t"</tt>, then there would be no clear way to
     # parse the input.
     def validate_strip_and_col_sep_options
       return unless @strip

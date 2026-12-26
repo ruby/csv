@@ -919,7 +919,7 @@ class CSV
     include Enumerable
 
     # :call-seq:
-    #  table.each {|row_or_column| ... ) -> self
+    #  table.each {|row_or_column| ... } -> self
     #
     # Calls the block with each row or column; returns +self+.
     #

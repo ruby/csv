@@ -4,12 +4,11 @@ require_relative "input_record_separator"
 require_relative "row"
 
 class CSV
+  # A CSV::Writer receives an output, prepares the header, format and output.
+  # It allows us to write new rows in the object and rewind it.
+  #
   # Note: Don't use this class directly. This is an internal class.
   class Writer
-    #
-    # A CSV::Writer receives an output, prepares the header, format and output.
-    # It allows us to write new rows in the object and rewind it.
-    #
     attr_reader :lineno
     attr_reader :headers
 

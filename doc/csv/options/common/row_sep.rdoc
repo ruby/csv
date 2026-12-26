@@ -73,7 +73,7 @@ generating uses <tt>"\n"</tt> as the row separator:
 
 Parsing, on the other hand, invokes auto-discovery of the row separator.
 
-Auto-discovery reads ahead in the data looking for the next <tt>\r\n</tt>, +\n+, or +\r+ sequence
+Auto-discovery reads ahead in the data looking for the next <tt>\r\n</tt>, <tt>\n</tt>, or <tt>\r</tt> sequence
 that isn't in a quoted field.
 
 Example:
