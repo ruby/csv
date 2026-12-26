@@ -347,11 +347,16 @@ class CSV
           @row[args.first][1] = value
         end
       else
-        index = index(*args)
-        if index.nil?             # appending a field
+        if args.size == 1
+          pair = @row.assoc(args.first)
+        else
+          i = index(*args)
+          pair = @row[i] if i
+        end
+        if pair
+          pair[1] = value
+        else
           self << [args.first, value]
-        else                      # normal header assignment
-          @row[index][1] = value
         end
       end
     end
