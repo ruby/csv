@@ -543,6 +543,8 @@ class CSV
             new_range   = h_or_i.exclude_end? ? (index_begin...index_end) :
                                                 (index_begin..index_end)
             all.concat(fields.values_at(new_range))
+          elsif h_or_i.nil?
+            all << field(h_or_i)
           else
             all << field(*Array(h_or_i))
           end

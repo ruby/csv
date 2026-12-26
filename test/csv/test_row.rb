@@ -261,6 +261,17 @@ class TestCSVRow < Test::Unit::TestCase
     assert_equal([2, 3], @row.values_at("B".."C"))
   end
 
+  def test_fields_with_nil_header
+    row = CSV.parse(",Item,Price\n42,Pen,3\n", headers: true).first
+    assert_equal(["42"], row.fields(nil))
+    assert_equal(["42", "Pen", "3"], row.fields(*row.headers))
+    assert_equal(["3", "42"], row.values_at("Price", nil))
+  end
+
+  def test_fields_without_nil_header
+    assert_equal([nil], @row.fields(nil))
+  end
+
   def test_index
     # basic usage
     assert_equal(0, @row.index("A"))
