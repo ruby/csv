@@ -916,12 +916,27 @@ class CSV
   # custom field converters.
   # See {Custom Field Converters}[#class-CSV-label-Custom+Field+Converters].
   Converters  = {
-    integer:   lambda { |f|
-      Integer(f.encode(ConverterEncoding)) rescue f
-    },
-    float:     lambda { |f|
-      Float(f.encode(ConverterEncoding)) rescue f
-    },
+    # Ruby 2.6 added exception: false, which makes Integer() and Float() return
+    # nil instead of raising, and raising is slow. The rescue stays because
+    # encode raises for a field that can't be transcoded to UTF-8.
+    integer:   if RUBY_VERSION < "2.6"
+      lambda { |f|
+        Integer(f.encode(ConverterEncoding)) rescue f
+      }
+    else
+      lambda { |f|
+        Integer(f.encode(ConverterEncoding), exception: false) || f rescue f
+      }
+    end,
+    float:     if RUBY_VERSION < "2.6"
+      lambda { |f|
+        Float(f.encode(ConverterEncoding)) rescue f
+      }
+    else
+      lambda { |f|
+        Float(f.encode(ConverterEncoding), exception: false) || f rescue f
+      }
+    end,
     numeric:   [:integer, :float],
     date:      lambda { |f|
       begin
