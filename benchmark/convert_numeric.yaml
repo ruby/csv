@@ -1,0 +1,21 @@
+loop_count: 100
+contexts:
+  - gems:
+      csv: 3.4.0
+  - name: "master"
+    prelude: |
+      $LOAD_PATH.unshift(File.expand_path("lib"))
+      require "csv"
+prelude: |-
+  n_rows = 100
+  n_columns = 10
+  integers = ((["12345"] * n_columns).join(",") + "\n") * n_rows
+  decimals = ((["123.45"] * n_columns).join(",") + "\n") * n_rows
+  text = ((["hello"] * n_columns).join(",") + "\n") * n_rows
+benchmark:
+  integers: |-
+    CSV.parse(integers, converters: :numeric)
+  decimals: |-
+    CSV.parse(decimals, converters: :numeric)
+  text: |-
+    CSV.parse(text, converters: :numeric)

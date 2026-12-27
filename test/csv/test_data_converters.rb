@@ -35,6 +35,58 @@ class TestCSVDataConverters < Test::Unit::TestCase
     end
   end
 
+  def test_builtin_integer_converter_formats
+    # does convert
+    {
+      "1_0" => 10,
+      " 10 " => 10,
+      "0x1A" => 26,
+      "-0b11" => -3,
+      "0o17" => 15,
+    }.each do |str, n|
+      assert_equal(n, CSV::Converters[:integer][str])
+    end
+
+    # does not convert
+    [
+      "1e3",
+      "Infinity",
+      "1_",
+      " ",
+      "12abc",
+      "1\0",
+      "\xFF".b,
+      "\xA3".dup.force_encoding("ISO-8859-1"),
+    ].each do |str|
+      assert_same(str, CSV::Converters[:integer][str])
+    end
+  end
+
+  def test_builtin_float_converter_formats
+    # does convert
+    {
+      "1_0" => 10.0,
+      " 10 " => 10.0,
+      "0x1A" => 26.0,
+      "1e3" => 1000.0,
+    }.each do |str, n|
+      assert_equal(n, CSV::Converters[:float][str])
+    end
+
+    # does not convert
+    [
+      "-0b11",
+      "Infinity",
+      "NaN",
+      "1_",
+      "1.5\0",
+      "\xFF".b,
+      "\xA3".dup.force_encoding("ISO-8859-1"),
+    ].each do |str|
+      assert_same(str, CSV::Converters[:float][str])
+    end
+  end
+
   def test_builtin_date_converter
     # does convert
     assert_instance_of(
