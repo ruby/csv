@@ -676,8 +676,20 @@ class CSV
           hash[key] = value
         end
       else
-        each do |key, _value|
-          hash[key] = self[key] unless hash.key?(key)
+        # Row#[] returns a header's first value only while every header so
+        # far is nil or exactly a String or a Symbol, and no String has its
+        # own == method. It reads an Integer or a Range as a column position,
+        # and any other header can be == to a later one (2.0 == 2r, or a
+        # class that redefines ==), so from the first such header on, each
+        # value comes from Row#[].
+        take_first_value = true
+        @row.each do |key, value|
+          take_first_value &&= key.nil? ||
+                               key.instance_of?(String) ||
+                               key.instance_of?(Symbol)
+          next if hash.key?(key)
+
+          hash[key] = take_first_value ? value : self[key]
         end
       end
 
