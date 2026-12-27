@@ -1,0 +1,21 @@
+loop_count: 20000
+contexts:
+  - gems:
+      csv: 3.4.0
+  - name: "master"
+    prelude: |
+      $LOAD_PATH.unshift(File.expand_path("lib"))
+      require "csv"
+prelude: |-
+  n_columns = Integer(ENV.fetch("N_COLUMNS", "50"), 10)
+  headers = n_columns.times.collect do |i|
+    "header#{i}"
+  end
+  fields = ["AAAAA"] * n_columns
+  row = CSV::Row.new(headers, fields)
+  integer_first_row = CSV::Row.new([0] + headers.drop(1), fields)
+benchmark:
+  "to_h": |-
+    row.to_h
+  "to_h: Integer header first": |-
+    integer_first_row.to_h

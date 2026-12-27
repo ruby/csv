@@ -374,6 +374,52 @@ class TestCSVRow < Test::Unit::TestCase
     end
   end
 
+  def test_to_hash_position_headers
+    row = CSV::Row.new(["A", 3, 0, 5, 1..2], ["a", "b", "c", "d", "e", "f"])
+    expected = {
+      "A" => "a",
+      3 => "d",
+      0 => "a",
+      5 => "f",
+      1..2 => ["b", "c"],
+      nil => "f",
+    }
+    assert_equal(expected, row.to_hash)
+    assert_equal(expected, row.to_hash { |key, value| [key, value] })
+  end
+
+  def test_to_hash_numeric_headers_equal_but_not_eql
+    row = CSV::Row.new([2.0, 2r], ["a", "b"])
+    expected = {2.0 => row[2.0], 2r => row[2r]}
+    assert_equal(expected, row.to_hash)
+    assert_equal(expected, row.to_hash { |key, value| [key, value] })
+  end
+
+  def test_to_hash_string_subclass_headers
+    case_insensitive_string = Class.new(String) do
+      def ==(other)
+        casecmp?(other)
+      end
+    end
+    header = case_insensitive_string.new("b")
+    row = CSV::Row.new(["a", header, "B"], [1, 2, 3])
+    expected = {"a" => row["a"], header => row[header], "B" => row["B"]}
+    assert_equal(expected, row.to_hash)
+    assert_equal(expected, row.to_hash { |key, value| [key, value] })
+  end
+
+  def test_to_hash_string_subclass_header_repeated
+    case_insensitive_string = Class.new(String) do
+      def ==(other)
+        casecmp?(other)
+      end
+    end
+    row = CSV::Row.new(["a", case_insensitive_string.new("a"), "A"], [1, 2, 3])
+    expected = {"a" => 1, "A" => row["A"]}
+    assert_equal(expected, row.to_hash)
+    assert_equal(expected, row.to_hash { |key, value| [key, value] })
+  end
+
   def test_to_csv
     # normal conversion
     assert_equal("1,2,3,4,\n", @row.to_csv)
