@@ -815,7 +815,12 @@ class CSV
                 "col_sep (#{@escaped_column_separator}) options are incompatible."
         end
       else
-        if Regexp.new("\\A[#{@escaped_strip}]|[#{@escaped_strip}]\\z").match?(@column_separator)
+        strip_pattern = Regexp.new("\\A[".encode(@encoding) +
+                                   @escaped_strip +
+                                   "]|[".encode(@encoding) +
+                                   @escaped_strip +
+                                   "]\\z".encode(@encoding))
+        if strip_pattern.match?(@column_separator)
           raise ArgumentError,
                 "The provided strip (true) and " \
                 "col_sep (#{@escaped_column_separator}) options are incompatible."

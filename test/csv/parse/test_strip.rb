@@ -88,6 +88,18 @@ class TestCSVParseStrip < Test::Unit::TestCase
                            strip: true))
   end
 
+  def test_ascii_incompatible_encoding
+    ["UTF-16LE", "UTF-16BE", "UTF-32LE", "UTF-32BE"].each do |encoding|
+      data = %Q{  a  , "b " \n  1,2  \n}.encode(encoding)
+      assert_equal([
+                     ["a".encode(encoding), "b ".encode(encoding)],
+                     ["1".encode(encoding), "2".encode(encoding)],
+                   ],
+                   CSV.parse(data, strip: true),
+                   encoding)
+    end
+  end
+
   def test_col_sep_incompatible_true
     message = "The provided strip (true) and " \
               "col_sep (\\t) options are incompatible."
