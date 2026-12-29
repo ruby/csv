@@ -919,15 +919,20 @@ class CSV
           position = kept_headers.size
           # Skip kept columns that have the same header.
           n_skips = kept_headers.count(header) unless same_order
-          values = @table.map do |row|
-            row[header, same_order ? position : minimum_index(row, header, n_skips)]
+          # Use an index for each row because CSV::Row uses an Integer
+          # as an index even when it's a header.
+          indexes = @table.map do |row|
+            same_order ? position : header_index(row, header, n_skips)
+          end
+          values = @table.zip(indexes).map do |row, index|
+            row[index] if index
           end
           if yield([header, values])
             if @table.empty?
               @headers.delete_at(position)
             else
-              @table.each do |row|
-                row.delete(header, same_order ? position : minimum_index(row, header, n_skips))
+              @table.zip(indexes) do |row, index|
+                row.delete(index) if index
               end
               @headers.replace(@table.first.headers)
             end
@@ -1150,13 +1155,12 @@ class CSV
 
     private
 
-    # Returns the index in +row+ to start looking for +header+ from to
-    # skip the first +n_skips+ fields with the same header.
-    def minimum_index(row, header, n_skips)
-      return 0 if n_skips.zero?
+    # Returns the index of the field in +row+ that has +header+ after
+    # skipping the first +n_skips+ fields with the same header.
+    # Returns +nil+ if +row+ doesn't have such a field.
+    def header_index(row, header, n_skips)
       headers = row.headers
-      indexes = headers.each_index.select {|i| headers[i] == header}
-      indexes[n_skips] || headers.size
+      headers.each_index.select {|i| headers[i] == header}[n_skips]
     end
   end
 end

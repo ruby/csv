@@ -722,6 +722,26 @@ a,
     assert_equal(["a", nil], table.headers)
   end
 
+  def test_delete_if_column_integer_headers
+    table = CSV.parse(<<-CSV, headers: true, header_converters: ->(h) {h.to_i})
+2,1,0
+a,b,c
+    CSV
+    table.by_col!
+
+    yielded_columns = []
+    table.delete_if do |header, values|
+      yielded_columns << [header, values]
+      values == ["b"]
+    end
+    assert_equal([[2, ["a"]], [1, ["b"]], [0, ["c"]]],
+                 yielded_columns)
+    assert_equal(<<-CSV, table.to_csv)
+2,0
+a,c
+    CSV
+  end
+
   def test_delete_if_column_duplicated_headers_no_rows
     table = CSV::Table.new([], headers: %w[a b a])
     table.by_col!
