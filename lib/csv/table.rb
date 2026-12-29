@@ -908,8 +908,37 @@ class CSV
       if @mode == :row or @mode == :col_or_row  # by index
         @table.delete_if(&block)
       else                                      # by header
-        headers.each do |header|
-          delete(header) if yield([header, self[header]])
+        table_headers = headers
+        # We can use the column position when all rows have the headers
+        # of the table in the same order.
+        same_order = @table.all? do |row|
+          row.headers.first(table_headers.size) == table_headers
+        end
+        kept_headers = []
+        table_headers.each do |header|
+          position = kept_headers.size
+          # Skip kept columns that have the same header.
+          n_skips = kept_headers.count(header) unless same_order
+          # Use an index for each row because CSV::Row uses an Integer
+          # as an index even when it's a header.
+          indexes = @table.map do |row|
+            same_order ? position : header_index(row, header, n_skips)
+          end
+          values = @table.zip(indexes).map do |row, index|
+            row[index] if index
+          end
+          if yield([header, values])
+            if @table.empty?
+              @headers.delete_at(position)
+            else
+              @table.zip(indexes) do |row, index|
+                row.delete(index) if index
+              end
+              @headers.replace(@table.first.headers)
+            end
+          else
+            kept_headers << header
+          end
         end
       end
 
@@ -1122,6 +1151,16 @@ class CSV
       summary = to_csv(limit: 5)
       inspected << "\n" << summary if summary.encoding.ascii_compatible?
       inspected
+    end
+
+    private
+
+    # Returns the index of the field in +row+ that has +header+ after
+    # skipping the first +n_skips+ fields with the same header.
+    # Returns +nil+ if +row+ doesn't have such a field.
+    def header_index(row, header, n_skips)
+      headers = row.headers
+      headers.each_index.select {|i| headers[i] == header}[n_skips]
     end
   end
 end
