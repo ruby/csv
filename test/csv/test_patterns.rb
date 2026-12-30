@@ -11,6 +11,15 @@ class TestCSVPatternMatching < Test::Unit::TestCase
     end
   end
 
+  def test_hash_key_requires_a_present_header
+    row = CSV.parse("name,note\nBob,\n", headers: true,
+                    header_converters: :symbol).first
+
+    assert_equal(true, (row in {note: nil}))
+    assert_equal(false, (row in {missing: nil}))
+    assert_equal({note: nil}, row.deconstruct_keys([:missing, :note]))
+  end
+
   def test_hash_rest
     case CSV::Row.new(%i{A B C}, [1, 2, 3])
     in B: b, **rest
