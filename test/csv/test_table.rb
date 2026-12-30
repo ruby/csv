@@ -721,6 +721,16 @@ A
     # rows
     assert_equal(@rows.values_at(0, 2), @table.values_at(0, 2))
     assert_equal(@rows.values_at(1..2), @table.values_at(1..2))
+    if RUBY_VERSION >= "2.6"
+      endless_range = Range.new(1, nil)
+      assert_equal(@rows.values_at(endless_range),
+                   @table.values_at(endless_range))
+    end
+    if RUBY_VERSION >= "2.7"
+      beginless_range = Range.new(nil, 1)
+      assert_equal(@rows.values_at(beginless_range),
+                   @table.values_at(beginless_range))
+    end
 
     # cols
     assert_equal([[1, 3], [4, 6], [7, 9]], @table.values_at("A", "C"))
