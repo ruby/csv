@@ -103,6 +103,25 @@ bazX,3
     CSV
   end
 
+  def test_filter_headers_array_write_headers_both
+    input = +<<-CSV
+foo,0
+bar,1
+    CSV
+    original_input = input.dup
+    output = +""
+    CSV.filter(input, output,
+               headers: ["Name", "Value"],
+               write_headers: true) do |row|
+      row[1] = row[1].to_i + 1
+    end
+    assert_equal([original_input, <<-CSV], [input, output])
+Name,Value
+foo,1
+bar,2
+    CSV
+  end
+
   def test_instance_same
     data = ""
     assert_equal(CSV.instance(data, col_sep: ";").object_id,

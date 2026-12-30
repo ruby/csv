@@ -1285,6 +1285,9 @@ class CSV
         end
       end
 
+      # The input is only read, so headers must not be written to it.
+      in_options.delete(:write_headers)
+
       # build input and output wrappers
       input  = new(input  || ARGF, **in_options)
       output = new(output || $stdout, **out_options)
