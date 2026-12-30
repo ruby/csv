@@ -698,7 +698,10 @@ class CSV
       if keys.nil?
         to_h
       else
-        keys.to_h { |key| [key, self[key]] }
+        keys.each_with_object({}) do |key, hash|
+          pair = @row.assoc(key)
+          hash[key] = pair.last if pair
+        end
       end
     end
 
