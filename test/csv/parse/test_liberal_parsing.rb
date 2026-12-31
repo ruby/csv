@@ -156,6 +156,16 @@ class TestCSVParseLiberalParsing < Test::Unit::TestCase
                              }))
     end
 
+    def test_unquoted_value_regexp_special_quote_char
+      data = %q{a\|b,|c\|d|}
+      assert_equal([[%q{a|b}, %q{c|d}]],
+                   CSV.parse(data,
+                             quote_char: "|",
+                             liberal_parsing: {
+                               backslash_quote: true
+                             }))
+    end
+
     def test_quoted_value
       data = %q{"\"\"a\"\""}
       assert_equal([

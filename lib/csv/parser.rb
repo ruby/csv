@@ -681,7 +681,7 @@ class CSV
         @backslash_quote_character = nil
       else
         @backslash_quote_character =
-          @backslash_character + @escaped_quote_character
+          @backslash_character + @quote_character
       end
     end
 
