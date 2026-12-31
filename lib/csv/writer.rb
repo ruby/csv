@@ -31,7 +31,15 @@ class CSV
     def <<(row)
       case row
       when Row
-        row = row.fields
+        if @headers && (@headers & row.headers).any?
+          row = @headers.collect {|header| row[header]}
+        else
+          if @use_headers && !@headers && !row.header_row? &&
+              row.headers.any? {|header| !header.nil?}
+            @headers = row.headers
+          end
+          row = row.fields
+        end
       when Hash
         row = @headers.collect {|header| row[header]}
       end
