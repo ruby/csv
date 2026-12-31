@@ -144,6 +144,21 @@ a,b,c
     end
   end
 
+  def test_append_row_with_headers_in_different_order
+    output = CSV.generate(headers: %w[a b], write_headers: true) do |csv|
+      csv << CSV::Row.new(%w[b a], [2, 1])
+    end
+    assert_equal("a,b\n1,2\n", output)
+  end
+
+  def test_append_row_then_hash_with_headers_true
+    output = CSV.generate(headers: true) do |csv|
+      csv << CSV::Row.new(%w[a b], [1, 2])
+      csv << {"a" => 3, "b" => 4}
+    end
+    assert_equal("1,2\n3,4\n", output)
+  end
+
   def test_append_hash
     CSV.open(@output.path, "wb", headers: true) do |csv|
       csv << [:a, :b, :c]
