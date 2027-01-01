@@ -1317,6 +1317,17 @@ class CSV
       raise MalformedCSVError.new(message, @lineno)
     end
 
+    def split_unquoted_line(line)
+      row = line.split(@split_column_separator, -1)
+      n_columns = row.size
+      i = 0
+      while i < n_columns
+        row[i] = nil if row[i].empty?
+        i += 1
+      end
+      row
+    end
+
     def parse_no_quote(&block)
       @scanner.each_line(@row_separator) do |line|
         next if @skip_lines and skip_line?(line)
@@ -1328,13 +1339,7 @@ class CSV
           row = []
         else
           line = strip_value(line)
-          row = line.split(@split_column_separator, -1)
-          n_columns = row.size
-          i = 0
-          while i < n_columns
-            row[i] = nil if row[i].empty?
-            i += 1
-          end
+          row = split_unquoted_line(line)
         end
         @last_line = original_line
         emit_row(row, &block)
@@ -1367,6 +1372,9 @@ class CSV
             @scanner.keep_back
             @parse_method = :parse_quotable_robust
             return parse_quotable_robust(&block)
+          elsif not line.include?(@quote_character)
+            row = split_unquoted_line(line)
+            quoted_fields = FieldsConverter::NO_QUOTED_FIELDS
           else
             row = line.split(@split_column_separator, -1)
             quoted_fields = []

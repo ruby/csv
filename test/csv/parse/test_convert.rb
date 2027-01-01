@@ -171,6 +171,12 @@ class TestCSVParseConvert < Test::Unit::TestCase
     assert_equal(expected, rows)
   end
 
+  def test_quoted_after_unquoted_line
+    converter = lambda {|field, info| info.quoted?}
+    rows = CSV.parse("a,b\nc,\"d\"\n", converters: converter)
+    assert_equal([[false, false], [false, true]], rows)
+  end
+
   def test_quoted_alternating_quote
     row = CSV.parse_line('"1",2,"3"', converters: @preserving_converter)
     assert_equal(['1', 2, '3'], row)
