@@ -3,6 +3,8 @@
 require_relative "../helper"
 
 class TestCSVParseInvalid < Test::Unit::TestCase
+  include CSVHelper
+
   def test_ignore_invalid_line
     csv = CSV.new(<<-CSV, headers: true, return_headers: true)
 head1,head2,head3
@@ -124,5 +126,44 @@ CSV
     assert_equal(['1', 'OK'], csv.shift)
     assert_raise(CSV::MalformedCSVError) { csv.shift }
     assert_equal(['3', 'OK'], csv.shift)
+  end
+
+  def test_ignore_invalid_line_followed_by_empty_lines
+    Tempfile.create(["csv", ".csv"]) do |file|
+      file.binmode
+      file.print(%Q{"1",""NOT" OK"\n\n\n"2","OK"\n})
+      file.rewind
+      csv = CSV.new(file, row_sep: "\n")
+
+      assert_raise(CSV::MalformedCSVError) { csv.shift }
+      assert_equal([[], [], ["2", "OK"]], csv.to_a)
+      assert_equal(4, csv.lineno)
+    end
+  end
+
+  def test_ignore_invalid_line_cr_lf_split_into_chunks
+    data = %Q{"1",""NOT" OK"\r\n"2","OK"\r\n}
+    with_chunk_size("1") do
+      csv = CSV.new(data, row_sep: "\r\n")
+
+      assert_raise(CSV::MalformedCSVError) { csv.shift }
+      assert_equal([["2", "OK"]], csv.to_a)
+    end
+  end
+
+  def test_ignore_invalid_line_cr_followed_by_invalid_encoding_line
+    data = %Q{"a"b\r\xff,x\rc,d\r}.force_encoding("UTF-8")
+    csv = CSV.new(StringIO.new(data), row_sep: "\r")
+
+    assert_raise_with_message(CSV::MalformedCSVError,
+                              "Any value after quoted field isn't allowed " +
+                              "in line 1.") do
+      csv.shift
+    end
+    assert_raise_with_message(CSV::InvalidEncodingError,
+                              "Invalid byte sequence in UTF-8 in line 2.") do
+      csv.shift
+    end
+    assert_equal(["c", "d"], csv.shift)
   end
 end

@@ -1647,7 +1647,11 @@ class CSV
 
     def ignore_broken_line
       @scanner.scan_all(@not_line_end)
-      @scanner.scan_all(@line_end)
+      # Skip only one line end. "\r" and "\n" of "\r\n" may be in
+      # different chunks.
+      line_end = @scanner.scan(@line_end)
+      # Don't scan without check. It reports an invalid next line here.
+      @scanner.scan(@lf) if line_end == @cr and @scanner.check(@lf)
       @lineno += 1
     end
 
